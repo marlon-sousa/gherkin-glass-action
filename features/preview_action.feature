@@ -10,7 +10,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
   @rule-24
   Scenario: A push is not a pull request
     When a push runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "preview acts on a pull request, not on push."
 
   @rule-25
@@ -18,7 +18,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     When pull request #12 from a fork runs the preview action
     Then the action passes
     And there is a notice saying "This pull request comes from a fork, whose token cannot push, so its preview is not published."
-    And the log does not say "ghg 1.1.0 is installed."
+    And the log does not say "ghg 2.0.0 is installed."
 
   @rule-26 @rule-27
   Scenario: An opened pull request gets its preview, and a comment with its address
@@ -26,7 +26,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | .nojekyll |
     And pull request #12 has no comment
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the branch "gh-pages" holds "previews/pr-12/index.html"
     And the newest commit of "gh-pages" says "Publish the preview of pull request #12"
@@ -40,7 +40,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | .nojekyll |
     And pull request #12 has no comment, and none may be written
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "The comment of the pull request's preview cannot be written."
 
   @rule-26 @rule-27
@@ -50,13 +50,38 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     And pull request #12 has its preview on the branch
     And pull request #12 has the preview's comment, built from "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     When pull request #12 is closed, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the branch "gh-pages" does not hold "previews/pr-12"
     And the newest commit of "gh-pages" says "Remove the preview of pull request #12"
     And the log says "The preview of pull request #12 is removed from gh-pages."
-    And the log does not say "ghg 1.1.0 is installed."
+    And the log says "ghg 2.0.0 is installed."
     And the preview's comment is edited to say "<!-- gherkin-glass-action preview -->\nThe preview of this pull request was removed when it closed."
+
+  @rule-26
+  Scenario: A closed pull request without a preview leaves the branch as it is
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And pull request #12 has no comment
+    When pull request #12 is closed, and runs the preview action with:
+      | ghg-version | 2.0.0 |
+    Then the action passes
+    And the log says "The site on gh-pages is already up to date."
+    And the branch "gh-pages" has 1 commit
+    And no comment is written
+
+  @rule-26
+  Scenario: A preview is added beside the site's versions
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And a push has published the site
+    And pull request #12 has no comment
+    When pull request #12 is opened, and runs the preview action with:
+      | ghg-version | 2.0.0 |
+    Then the action passes
+    And the branch "gh-pages" holds "main/index.html"
+    And the branch "gh-pages" holds "previews/pr-12/index.html"
+    And the preview "pr-12" on the branch "gh-pages" shows "shop/basket.feature"
 
   @rule-28
   Scenario: changed-only shows only the feature files the pull request changes
@@ -70,11 +95,11 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | features/shop/old.feature      | removed  |
       | README.md                      | modified |
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version  | 1.1.0 |
+      | ghg-version  | 2.0.0 |
       | changed-only | true  |
     Then the action passes
-    And the branch "gh-pages" holds "previews/pr-12/shop/checkout.html"
-    And the branch "gh-pages" does not hold "previews/pr-12/shop/basket.html"
+    And the preview "pr-12" on the branch "gh-pages" shows "shop/checkout.feature"
+    And the preview "pr-12" on the branch "gh-pages" does not show "shop/basket.feature"
 
   @rule-28
   Scenario: changed-only with no file of the input folder changed publishes nothing
@@ -84,7 +109,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | file      | status   |
       | README.md | modified |
     When pull request #12 is synchronize, and runs the preview action with:
-      | ghg-version  | 1.1.0 |
+      | ghg-version  | 2.0.0 |
       | changed-only | true  |
     Then the action passes
     And the log says "This pull request changes no file of the input folder, so no preview is published."
@@ -102,7 +127,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | file                   | status |
       | features/shop/notes.md | added  |
     When pull request #12 is synchronize, and runs the preview action with:
-      | ghg-version  | 1.1.0 |
+      | ghg-version  | 2.0.0 |
       | changed-only | true  |
     Then the action passes
     And the log says "ghg read no feature file, so no preview is published."
@@ -121,7 +146,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | README.md                    | modified |
       | .github/workflows/pages.yml  | modified |
     When pull request #12 is synchronize, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the log says "The commits since the preview was built change no file it is built from, so the preview is left as it is."
     And the branch "gh-pages" has 2 commits
@@ -138,10 +163,10 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | file                           | status |
       | features/shop/checkout.feature | added  |
     When pull request #12 is synchronize, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the branch "gh-pages" has 3 commits
-    And the branch "gh-pages" holds "previews/pr-12/shop/checkout.html"
+    And the preview "pr-12" on the branch "gh-pages" shows "shop/checkout.feature"
     And the newest commit of "gh-pages" says "Publish the preview of pull request #12"
     And the preview's comment is edited to say "<!-- built from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->"
 
@@ -152,7 +177,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     And the repository holds the file "ghg.toml" with 'title = "Shop"'
     And pull request #12 has no comment
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Shop, pull request #12</title>"
 
@@ -163,7 +188,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     And the repository holds the file "ghg.toml" with 'title = "Shop"'
     And pull request #12 has no comment
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version | 1.1.0    |
+      | ghg-version | 2.0.0    |
       | title       | Our shop |
     Then the action passes
     And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Our shop, pull request #12</title>"
@@ -174,6 +199,6 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | .nojekyll |
     And pull request #12 has no comment
     When pull request #12 is opened, and runs the preview action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Feature files, pull request #12</title>"

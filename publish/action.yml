@@ -1,5 +1,5 @@
 name: gherkin-glass publish
-description: Builds a version of the site of Gherkin feature files with ghg, and publishes it on the branch GitHub Pages serves.
+description: Builds a version of the site of Gherkin feature files with ghg, and publishes it on the branch GitHub Pages serves, or removes it when its branch or tag is deleted.
 author: marlon-sousa
 
 # The inputs are the ones publish and preview share, and version-name; a test fails
@@ -19,7 +19,7 @@ inputs:
     required: false
     default: ""
   ghg-version:
-    description: The release of ghg to install, such as 1.2.0. By default, the newest stable release of ghg of this action's major version.
+    description: The release of ghg to install, such as 2.1.0. By default, the newest stable release of ghg of this action's major version.
     required: false
     default: ""
   token:
@@ -27,33 +27,33 @@ inputs:
     required: false
     default: ${{ github.token }}
   config:
-    description: The --config option of ghg build, the configuration file to read. Left out when empty.
+    description: The --config option of ghg, the configuration file to read. Left out when empty.
     required: false
     default: ""
   input:
-    description: The --input option of ghg build, the folder of feature files to read. Left out when empty.
+    description: The --input option of ghg version add, the folder of feature files to read. Left out when empty.
     required: false
     default: ""
   title:
-    description: The --title option of ghg build, the site's title. Left out when empty.
+    description: The --title option of ghg version add, the site's title. Left out when empty.
     required: false
     default: ""
   front-page:
-    description: The --front-page option of ghg build, the Markdown template of the site's front page. Left out when empty.
+    description: The --front-page option of ghg version add, the Markdown template of the site's front page. Left out when empty.
     required: false
     default: ""
   keep-in-output:
-    description: The patterns of what ghg leaves alone in the folder the site goes into, in the gitignore syntax, one on each line, passed to ghg build after /.nojekyll and /CNAME, which the action always keeps. When empty, the patterns of the configuration file's keep_in_output are passed instead.
+    description: The patterns of what ghg leaves alone in the folder the site goes into, in the gitignore syntax, one on each line, passed to ghg after /.nojekyll and /CNAME, which the action always keeps. When empty, the patterns of the configuration file's keep_in_output are passed instead.
     required: false
     default: ""
   version-name:
-    description: The name of the version published. By default, the tag or branch that ran, with every / made a -.
+    description: The name of the version published, or removed on a delete event. By default, the tag or branch that ran, or the one deleted, with every / made a -.
     required: false
     default: ""
 
 outputs:
   address:
-    description: The address of the version published.
+    description: The address of the version published. Empty when the version is removed, or nothing is published.
 
 runs:
   using: node24

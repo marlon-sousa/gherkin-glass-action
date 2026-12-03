@@ -6,7 +6,7 @@ import { ActionStop } from "../../src/action_stop.ts";
 import { buildSite } from "../../src/services/building.ts";
 import { FakeFiles, FakeGhgProcess, FakeRunner, ghgReport } from "../support/fakes.ts";
 
-const REQUEST = { buildArguments: ["--preview"], input: "", frontPage: "", configFile: "docs/ghg.toml" };
+const REQUEST = { buildArguments: ["--show-tree=false"], input: "", frontPage: "", configFile: "docs/ghg.toml" };
 
 function stopsWith(message: string) {
   return (error: unknown) => error instanceof ActionStop && error.message === message;
@@ -15,7 +15,7 @@ function stopsWith(message: string) {
 test("ghg build runs with the arguments of the inputs and the report the action reads, and gives the folder it wrote", async () => {
   const process = new FakeGhgProcess(ghgReport({ output: "docs/site" }));
   const built = await buildSite("tools/ghg", REQUEST, { runner: new FakeRunner(), process, files: new FakeFiles() });
-  assert.deepEqual(process.runs, [["tools/ghg", "build", "--preview", "--message-format=json"]]);
+  assert.deepEqual(process.runs, [["tools/ghg", "build", "--show-tree=false", "--message-format=json"]]);
   assert.deepEqual(built, { outcome: "built", output: "docs/site" });
 });
 

@@ -71,12 +71,25 @@ test("nothing changed makes no commit", async () => {
 test("a removed folder is pushed removed, and a push after another's is behind", async () => {
   const late = await siteBranch.checkOut("gh-pages");
   const first = await siteBranch.checkOut("gh-pages");
-  await siteBranch.removeFolder(first, "previews/pr-12");
+  rmSync(path.join(first, "previews", "pr-12"), { recursive: true });
   assert.equal(existsSync(path.join(first, "previews", "pr-12")), false);
   assert.equal(await siteBranch.commitAndPush(first, "gh-pages", "Remove the preview of pull request #12"), "pushed");
   assert.equal(git("ls-tree", "-r", "--name-only", "gh-pages"), "");
   writeFileSync(path.join(late, "late.html"), "late");
   assert.equal(await siteBranch.commitAndPush(late, "gh-pages", "Too late"), "behind");
+});
+
+// Rule 22: a ref another push holds locked is a branch that moved on.
+test("a push while another holds the branch's ref is behind", async () => {
+  const checkout = await siteBranch.checkOut("gh-pages");
+  writeFileSync(path.join(checkout, "locked.html"), "locked");
+  const lock = path.join(remote, "refs", "heads", "gh-pages.lock");
+  writeFileSync(lock, "");
+  try {
+    assert.equal(await siteBranch.commitAndPush(checkout, "gh-pages", "Locked"), "behind");
+  } finally {
+    rmSync(lock);
+  }
 });
 
 test("a push the server refuses for another reason than being behind is refused", async () => {

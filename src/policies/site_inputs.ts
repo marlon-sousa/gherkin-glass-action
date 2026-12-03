@@ -12,11 +12,11 @@ export interface SiteInputs {
 /** The options of ghg build the publish and preview actions pass from their inputs unchanged. */
 export const SITE_BUILD_INPUTS: readonly string[] = ["config", "input", "front-page"];
 
-/** The options of ghg build the publish action gives itself. */
-export const PUBLISH_OPTIONS: readonly string[] = [...ACTION_OPTIONS, "output", "keep-in-output", "version-name"];
+/** The options the publish action gives ghg itself, and the preview action when it removes a preview. */
+export const PUBLISH_OPTIONS: readonly string[] = [...ACTION_OPTIONS, "output", "keep-in-output"];
 
-/** The options of ghg build the preview action gives itself. */
-export const PREVIEW_OPTIONS: readonly string[] = [...ACTION_OPTIONS, "output", "keep-in-output", "title", "preview", "only"];
+/** The options the preview action gives ghg itself when it adds a preview. */
+export const PREVIEW_OPTIONS: readonly string[] = [...PUBLISH_OPTIONS, "title", "only"];
 
 /** Or the sentence the action stops with. */
 export function siteInputsOf(inputOf: (name: string) => string): SiteInputs | { readonly problem: string } {
@@ -35,8 +35,13 @@ export function changedOnlyOf(input: string): boolean | { readonly problem: stri
   return { problem: "changed-only must be true or false." };
 }
 
+export function previewNameOf(pullRequest: number): string {
+  return `pr-${pullRequest}`;
+}
+
+/** The folder of the preview's pages, which ghg names after the preview. */
 export function previewFolderOf(folder: string, pullRequest: number): string {
-  return posix.join(folder === "" ? "." : folder, "previews", `pr-${pullRequest}`);
+  return posix.join(folder === "" ? "." : folder, "previews", previewNameOf(pullRequest));
 }
 
 // Undefined when it is a whole path, or has an empty, . or .. folder in it.

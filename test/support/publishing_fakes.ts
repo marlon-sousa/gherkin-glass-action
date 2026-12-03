@@ -78,9 +78,6 @@ export class FakeSiteBranch implements SiteBranch {
     this.checkouts++;
     return `checkout-${this.checkouts}`;
   }
-  async removeFolder(_checkout: string, folder: string): Promise<void> {
-    this.steps.push(`remove ${folder}`);
-  }
   async commitAndPush(_checkout: string, _branch: string, message: string): Promise<PushOutcome> {
     this.steps.push(`push ${message}`);
     return this.outcomes.shift() ?? "pushed";

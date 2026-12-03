@@ -29,13 +29,18 @@ Given("the token may not push", function (this: ScenarioWorld) {
 });
 
 Given("a push has published the site", async function (this: ScenarioWorld) {
-  await this.runBeforehand({ action: "./publish", inputs: { "ghg-version": "1.1.0" }, event: PUSH });
+  await this.runBeforehand({ action: "./publish", inputs: { "ghg-version": "2.0.0" }, event: PUSH });
+});
+
+Given("a push of the branch {string} has published the site", async function (this: ScenarioWorld, branch: string) {
+  const event = { name: "push", payload: { ...PUSH.payload, ref: `refs/heads/${branch}` } } as const;
+  await this.runBeforehand({ action: "./publish", inputs: { "ghg-version": "2.0.0" }, event });
 });
 
 Given("pull request #{int} has its preview on the branch", async function (this: ScenarioWorld, number: number) {
   await this.wireMock.answer("GET", `/issues/${number}/comments`, 200, []);
   await this.wireMock.answer("POST", `/issues/${number}/comments`, 201, { id: 1 });
-  await this.runBeforehand({ action: "./preview", inputs: { "ghg-version": "1.1.0" }, event: pullRequestEvent(number, "opened", "owner/repo") });
+  await this.runBeforehand({ action: "./preview", inputs: { "ghg-version": "2.0.0" }, event: pullRequestEvent(number, "opened", "owner/repo") });
   await this.wireMock.forgetRequests();
 });
 
@@ -47,6 +52,14 @@ When(
   "a push of the branch {string} runs the publish action with:",
   function (this: ScenarioWorld, branch: string, inputs: DataTable) {
     const event = { name: "push", payload: { ...PUSH.payload, ref: `refs/heads/${branch}` } } as const;
+    this.pending = { action: "./publish", inputs: inputs.rowsHash(), event };
+  },
+);
+
+When(
+  "the branch {string} is deleted, and runs the publish action with:",
+  function (this: ScenarioWorld, branch: string, inputs: DataTable) {
+    const event = { name: "delete", payload: { ref: branch, ref_type: "branch", repository: PUSH.payload.repository } } as const;
     this.pending = { action: "./publish", inputs: inputs.rowsHash(), event };
   },
 );
@@ -63,7 +76,7 @@ When(
 );
 
 When("pull request #{int} from a fork runs the preview action", function (this: ScenarioWorld, number: number) {
-  this.pending = { action: "./preview", inputs: { "ghg-version": "1.1.0" }, event: pullRequestEvent(number, "opened", "someone/repo") };
+  this.pending = { action: "./preview", inputs: { "ghg-version": "2.0.0" }, event: pullRequestEvent(number, "opened", "someone/repo") };
 });
 
 Then("the branch {string} holds {string}", function (this: ScenarioWorld, branch: string, file: string) {
@@ -73,6 +86,20 @@ Then("the branch {string} holds {string}", function (this: ScenarioWorld, branch
 Then("the branch {string} does not hold {string}", function (this: ScenarioWorld, branch: string, file: string) {
   assert.ok(!this.siteRepository.filesOf(branch).some((held) => held === file || held.startsWith(`${file}/`)));
 });
+
+Then(
+  "the preview {string} on the branch {string} shows {string}",
+  function (this: ScenarioWorld, preview: string, branch: string, featureFile: string) {
+    assert.ok(featuresOf(this, branch, preview).includes(featureFile), `${preview} does not show ${featureFile}.`);
+  },
+);
+
+Then(
+  "the preview {string} on the branch {string} does not show {string}",
+  function (this: ScenarioWorld, preview: string, branch: string, featureFile: string) {
+    assert.ok(!featuresOf(this, branch, preview).includes(featureFile), `${preview} shows ${featureFile}.`);
+  },
+);
 
 Then("the page {string} of the branch {string} says {string}", function (this: ScenarioWorld, file: string, branch: string, text: string) {
   assert.ok(this.siteRepository.textOf(branch, file).includes(text), `${file} of ${branch} does not say ${text}.`);
@@ -97,4 +124,14 @@ function pullRequestEvent(number: number, action: string, headRepository: string
       repository,
     },
   } as const;
+}
+
+// The paths of the feature files the preview's map of anchors names.
+function featuresOf(world: ScenarioWorld, branch: string, preview: string): readonly string[] {
+  const anchors: unknown = JSON.parse(world.siteRepository.textOf(branch, `previews/${preview}/assets/anchors.json`));
+  return Array.isArray(anchors)
+    ? anchors.flatMap((anchor: unknown) =>
+        typeof anchor === "object" && anchor !== null && "path" in anchor && typeof anchor.path === "string" ? [anchor.path] : [],
+      )
+    : [];
 }

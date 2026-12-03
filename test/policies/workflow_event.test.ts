@@ -1,8 +1,8 @@
-// Tests rules 23 to 26 and 29: what the workflow's event asks the publish and preview actions to do.
+// Tests rules 23 to 26, 29 and 31: what the workflow's event asks the publish and preview actions to do.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { previewEventOf, versionNameOf, type WorkflowEvent } from "../../src/policies/workflow_event.ts";
+import { previewEventOf, publishEventOf, type WorkflowEvent } from "../../src/policies/workflow_event.ts";
 
 function pullRequest(action: string, headRepository: string | null = "owner/repo", head: object = {}): WorkflowEvent {
   return {
@@ -17,13 +17,28 @@ function pullRequest(action: string, headRepository: string | null = "owner/repo
   };
 }
 
-test("a version is named by the tag or branch that ran, with every / made a -", () => {
-  assert.equal(versionNameOf("", "v1.2.0"), "v1.2.0");
-  assert.equal(versionNameOf("", "feature/login"), "feature-login");
+function pushOf(refName: string): WorkflowEvent {
+  return { name: "push", refName, payload: {} };
+}
+
+function deleteOf(ref: unknown): WorkflowEvent {
+  return { name: "delete", refName: "main", payload: { ref, ref_type: "branch" } };
+}
+
+test("a version is added, named by the tag or branch that ran, with every / made a -", () => {
+  assert.deepEqual(publishEventOf(pushOf("v1.2.0"), ""), { kind: "add", versionName: "v1.2.0" });
+  assert.deepEqual(publishEventOf(pushOf("feature/login"), ""), { kind: "add", versionName: "feature-login" });
 });
 
 test("version-name, when given, names the version instead", () => {
-  assert.equal(versionNameOf("latest", "main"), "latest");
+  assert.deepEqual(publishEventOf(pushOf("main"), "latest"), { kind: "add", versionName: "latest" });
+  assert.deepEqual(publishEventOf(deleteOf("feature/login"), "latest"), { kind: "remove", versionName: "latest" });
+});
+
+// Rule 31: the name comes from the payload's ref.
+test("a deleted branch or tag asks for its version's removal, named after the payload's ref", () => {
+  assert.deepEqual(publishEventOf(deleteOf("feature/login"), ""), { kind: "remove", versionName: "feature-login" });
+  assert.throws(() => publishEventOf(deleteOf(undefined), ""));
 });
 
 test("a pull request asks for its preview, and for its removal once closed, merged or not", () => {
