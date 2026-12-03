@@ -3,7 +3,7 @@
 import { orStop, stopSentencesOf } from "../action_stop.ts";
 import { linesOf } from "../policies/build_arguments.ts";
 import { optionsOf, type GhgOptions, type OptionsPassed } from "../policies/ghg_options.ts";
-import { changedOnlyOf, PREVIEW_OPTIONS, PUBLISH_OPTIONS } from "../policies/site_inputs.ts";
+import { changedOnlyOf, PREVIEW_INPUTS, PREVIEW_OPTIONS, PUBLISH_INPUTS, PUBLISH_OPTIONS } from "../policies/site_inputs.ts";
 import { previewEventOf, publishEventOf } from "../policies/workflow_event.ts";
 import type { GitHubRepository } from "../ports/github_repository.ts";
 import type { Runner } from "../ports/runner.ts";
@@ -28,7 +28,7 @@ interface Publishing {
 }
 
 export async function runPublish(options: GhgOptions, ports: SiteActionPorts): Promise<void> {
-  await runSiteAction(options, ports, (request, runner) => {
+  await runSiteAction(options, ports, PUBLISH_INPUTS, (request, runner) => {
     const event = publishEventOf(runner.workflowEvent(), runner.input("version-name"));
     const versionRequest = { ...request, versionName: event.versionName };
     if (event.kind === "remove") {
@@ -39,7 +39,7 @@ export async function runPublish(options: GhgOptions, ports: SiteActionPorts): P
 }
 
 export async function runPreview(options: GhgOptions, ports: SiteActionPorts): Promise<void> {
-  await runSiteAction(options, ports, (request, runner) => {
+  await runSiteAction(options, ports, PREVIEW_INPUTS, (request, runner) => {
     const changedOnly = orStop(changedOnlyOf(runner.input("changed-only")));
     const event = orStop(previewEventOf(runner.workflowEvent()));
     if (event.kind === "fork") {
@@ -61,10 +61,11 @@ export async function runPreview(options: GhgOptions, ports: SiteActionPorts): P
 async function runSiteAction(
   options: GhgOptions,
   ports: SiteActionPorts,
+  passedInputs: readonly string[],
   publishingOf: (request: SiteRequest, runner: Runner) => Publishing | undefined,
 ): Promise<void> {
   try {
-    const request = readSiteRequest(ports.runner);
+    const request = readSiteRequest(ports.runner, passedInputs);
     const publishing = publishingOf(request, ports.runner);
     if (publishing === undefined) return;
     const passed = optionsPassed(request, publishing);

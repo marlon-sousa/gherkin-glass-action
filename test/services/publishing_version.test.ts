@@ -1,4 +1,4 @@
-// Tests rules 2, 23 and 31: publish adds a version of the site to the branch Pages serves, and removes it.
+// Tests rules 2, 19, 23 and 31: publish adds a version of the site to the branch Pages serves, and removes it.
 
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -41,6 +41,13 @@ test("an empty input title is left out, so that the configuration file's applies
   const used = publishingPorts(["pushed"]);
   await publishVersion("ghg", { ...siteRequest({ title: "" }), versionName: "v1.2.0" }, used);
   assert.ok(!used.process.runs[0]?.some((argument) => argument.startsWith("--title")));
+});
+
+// Rule 23: the input replace-existing-version, when not empty, decides instead of the configuration file.
+test("replace-existing-version is passed to ghg version add", async () => {
+  const used = publishingPorts(["pushed"]);
+  await publishVersion("ghg", { ...siteRequest({ "replace-existing-version": "false" }), versionName: "v1.2.0" }, used);
+  assert.ok(used.process.runs[0]?.includes("--replace-existing-version=false"));
 });
 
 test("a version already published gives its address all the same", async () => {

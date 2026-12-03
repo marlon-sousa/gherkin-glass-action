@@ -171,7 +171,7 @@ jobs:
       - uses: ./
         with:
           ghg-version: ${{ needs.tested.outputs.version }}
-      - run: ghg build --help | node tools/check_inputs.ts
+      - run: node tools/check_inputs.ts
 
   since:
     name: the options against each release of ghg (${{ matrix.release }})

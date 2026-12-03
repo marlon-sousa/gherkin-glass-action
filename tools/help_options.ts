@@ -1,4 +1,4 @@
-// Tool: the options of ghg build that ghg build --help lists.
+// Tool: the options of a command of ghg that its --help lists.
 
 /** ghg 2.0.0 lists them, with --help and --version, which are left out, under the heading "Options:", one a line, such as "  --input <folder>: the folder of feature files to read". */
 export function optionsOfHelp(help: string): readonly string[] {

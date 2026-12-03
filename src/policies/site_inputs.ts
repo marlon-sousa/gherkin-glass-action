@@ -1,4 +1,4 @@
-// Policy: the inputs the publish and preview actions share.
+// Policy: the inputs of the publish and preview actions, and the options of ghg each passes from them.
 
 import { posix } from "node:path";
 import { ACTION_OPTIONS } from "./build_arguments.ts";
@@ -9,8 +9,27 @@ export interface SiteInputs {
   readonly folder: string;
 }
 
-/** The options of ghg build the publish and preview actions pass from their inputs unchanged. */
-export const SITE_BUILD_INPUTS: readonly string[] = ["config", "input", "front-page"];
+/** The inputs the preview action passes unchanged to ghg preview add, as options of the same names. */
+export const PREVIEW_INPUTS: readonly string[] = [
+  "config",
+  "input",
+  "front-page",
+  "source-link",
+  "allow-unnamed",
+  "collapse-rules",
+  "collapse-scenarios",
+  "show-tree",
+  "inline-backgrounds",
+  "accent-light",
+  "accent-dark",
+  "tag-link",
+];
+
+/** The inputs the publish action passes unchanged to ghg version add, as options of the same names. */
+export const PUBLISH_INPUTS: readonly string[] = [...PREVIEW_INPUTS, "replace-existing-version"];
+
+/** The options of ghg version add that the publish action neither passes nor gives. */
+export const PUBLISH_LEAVES_OUT: readonly string[] = ["only"];
 
 /** The options the publish action gives ghg itself, and the preview action when it removes a preview. */
 export const PUBLISH_OPTIONS: readonly string[] = [...ACTION_OPTIONS, "output", "keep-in-output"];

@@ -46,6 +46,46 @@ inputs:
     description: The patterns of what ghg leaves alone in the folder the site goes into, in the gitignore syntax, one on each line, passed to ghg after /.nojekyll and /CNAME, which the action always keeps. When empty, the patterns of the configuration file's keep_in_output are passed instead.
     required: false
     default: ""
+  source-link:
+    description: 'The --source-link option of ghg version add, the address of each feature file''s source, with {path} and {line}. Left out when empty.'
+    required: false
+    default: ""
+  allow-unnamed:
+    description: The --allow-unnamed option of ghg version add, true or false, whether features, rules and scenarios may have no name. Left out when empty.
+    required: false
+    default: ""
+  collapse-rules:
+    description: The --collapse-rules option of ghg version add, true or false, whether rules start collapsed. Left out when empty.
+    required: false
+    default: ""
+  collapse-scenarios:
+    description: The --collapse-scenarios option of ghg version add, true or false, whether scenarios and backgrounds start collapsed. Left out when empty.
+    required: false
+    default: ""
+  show-tree:
+    description: The --show-tree option of ghg version add, true or false, whether the folder tree is shown when a reader first opens the site. Left out when empty.
+    required: false
+    default: ""
+  inline-backgrounds:
+    description: The --inline-backgrounds option of ghg version add, true or false, whether pages start with the backgrounds inside each scenario expanded. Left out when empty.
+    required: false
+    default: ""
+  accent-light:
+    description: 'The --accent-light option of ghg version add, the light theme''s accent colour, such as "#0b4f9c". Left out when empty.'
+    required: false
+    default: ""
+  accent-dark:
+    description: 'The --accent-dark option of ghg version add, the dark theme''s accent colour, such as "#8cc4ff". Left out when empty.'
+    required: false
+    default: ""
+  tag-link:
+    description: The --tag-link option of ghg version add, the links from tags to another site, each as three lines, its pattern, its address and its text, with an empty line between links, each passed as one --tag-link. Left out when empty.
+    required: false
+    default: ""
+  replace-existing-version:
+    description: The --replace-existing-version option of ghg version add, true or false, whether a version of the same name already published is replaced. Left out when empty.
+    required: false
+    default: ""
   version-name:
     description: The name of the version published, or removed on a delete event. By default, the tag or branch that ran, or the one deleted, with every / made a -.
     required: false

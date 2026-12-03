@@ -170,6 +170,18 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     And the newest commit of "gh-pages" says "Publish the preview of pull request #12"
     And the preview's comment is edited to say "<!-- built from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->"
 
+  @rule-19
+  Scenario: Each option of ghg preview add that sets how a preview is built is an input
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And pull request #12 has no comment
+    When pull request #12 is opened, and runs the preview action with:
+      | ghg-version | 2.0.0                                       |
+      | source-link | https://example.com/blob/pr/{path}#L{line} |
+      | show-tree   | false                                       |
+    Then the action passes
+    And the file "data/previews/pr-12.json" of the branch "gh-pages" says "https://example.com/blob/pr/"
+
   @rule-30
   Scenario: A preview's title is the configuration file's, naming the pull request
     Given the branch "gh-pages" holds:
@@ -179,7 +191,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     When pull request #12 is opened, and runs the preview action with:
       | ghg-version | 2.0.0 |
     Then the action passes
-    And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Shop, pull request #12</title>"
+    And the file "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Shop, pull request #12</title>"
 
   @rule-30
   Scenario: The input title wins over the configuration file's
@@ -191,7 +203,7 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | ghg-version | 2.0.0    |
       | title       | Our shop |
     Then the action passes
-    And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Our shop, pull request #12</title>"
+    And the file "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Our shop, pull request #12</title>"
 
   @rule-30
   Scenario: Without a title or a configuration file, ghg's own title names the pull request
@@ -201,4 +213,4 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     When pull request #12 is opened, and runs the preview action with:
       | ghg-version | 2.0.0 |
     Then the action passes
-    And the page "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Feature files, pull request #12</title>"
+    And the file "previews/pr-12/index.html" of the branch "gh-pages" says "<title>Feature files, pull request #12</title>"

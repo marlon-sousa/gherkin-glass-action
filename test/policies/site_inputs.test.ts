@@ -1,9 +1,10 @@
-// Tests rules 19 and 28: the inputs the publish and preview actions share, and those of each action.yml.
+// Tests rules 9, 19 and 28: the inputs the publish and preview actions share, and those of each action.yml.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { changedOnlyOf, previewFolderOf, siteInputsOf } from "../../src/policies/site_inputs.ts";
+import { BUILD_OPTIONS } from "../../src/policies/build_arguments.ts";
+import { changedOnlyOf, PREVIEW_INPUTS, previewFolderOf, PUBLISH_INPUTS, siteInputsOf } from "../../src/policies/site_inputs.ts";
 
 const DEFAULTS = { to: "github-pages", branch: "gh-pages", folder: "" };
 
@@ -49,8 +50,16 @@ test("a preview goes into previews/pr-<number> of folder", () => {
   assert.equal(previewFolderOf("docs/features", 12), "docs/features/previews/pr-12");
 });
 
-test("each action.yml takes the shared inputs, and its own", () => {
-  const shared = ["to", "branch", "folder", "ghg-version", "token", "config", "input", "title", "front-page", "keep-in-output"];
-  assert.deepEqual(inputsOfActionYml("publish"), [...shared, "version-name"]);
-  assert.deepEqual(inputsOfActionYml("preview"), [...shared, "changed-only"]);
+// Rule 9: every input of publish and preview is one rule 19 passes, or one of the action's own.
+test("each action.yml takes the shared inputs, those it passes to its command of ghg, and its own", () => {
+  const shared = ["to", "branch", "folder", "ghg-version", "token", "title", "keep-in-output"];
+  const inOrder = (inputs: readonly string[]) => [...inputs].sort();
+  assert.deepEqual(inOrder(inputsOfActionYml("publish")), inOrder([...shared, ...PUBLISH_INPUTS, "version-name"]));
+  assert.deepEqual(inOrder(inputsOfActionYml("preview")), inOrder([...shared, ...PREVIEW_INPUTS, "changed-only"]));
+});
+
+// Rule 19: the inputs are passed as the root action passes its own.
+test("every input publish and preview pass is an option of ghg build", () => {
+  const known = BUILD_OPTIONS.map((option) => option.name);
+  for (const input of [...PUBLISH_INPUTS, ...PREVIEW_INPUTS]) assert.ok(known.includes(input), input);
 });

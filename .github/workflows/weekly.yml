@@ -1,7 +1,8 @@
 name: Weekly
 
 # Fails while the newest stable ghg of the action's major version has options
-# ghg-options.json does not name, and runs the checks with it.
+# ghg-options.json does not name, or an action has no input for, and runs the
+# checks with it.
 
 on:
   schedule:
@@ -27,8 +28,8 @@ jobs:
       - uses: ./
       - id: newest
         run: echo "version=$(ghg --version | sed 's/^ghg //')" >> "$GITHUB_OUTPUT"
-      - name: Compare its options with ghg-options.json
-        run: ghg build --help | node tools/check_inputs.ts
+      - name: Compare its options with the inputs and ghg-options.json
+        run: node tools/check_inputs.ts
 
   with-newest:
     name: the action's checks with the newest ghg

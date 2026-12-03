@@ -22264,7 +22264,21 @@ function optionsOf(buildArguments2) {
 
 // src/policies/site_inputs.ts
 var import_node_path = require("node:path");
-var SITE_BUILD_INPUTS = ["config", "input", "front-page"];
+var PREVIEW_INPUTS = [
+  "config",
+  "input",
+  "front-page",
+  "source-link",
+  "allow-unnamed",
+  "collapse-rules",
+  "collapse-scenarios",
+  "show-tree",
+  "inline-backgrounds",
+  "accent-light",
+  "accent-dark",
+  "tag-link"
+];
+var PUBLISH_INPUTS = [...PREVIEW_INPUTS, "replace-existing-version"];
 var PUBLISH_OPTIONS = [...ACTION_OPTIONS, "output", "keep-in-output"];
 var PREVIEW_OPTIONS = [...PUBLISH_OPTIONS, "title", "only"];
 function siteInputsOf(inputOf) {
@@ -23478,10 +23492,10 @@ function buildRequestOf(passed, inputOf) {
 }
 
 // src/services/reading_site_inputs.ts
-function readSiteRequest(runner) {
+function readSiteRequest(runner, passedInputs) {
   const install = readInstallRequest(runner);
   const site = orStop(siteInputsOf((name) => runner.input(name)));
-  const inputOf = (name) => SITE_BUILD_INPUTS.includes(name) ? runner.input(name) : "";
+  const inputOf = (name) => passedInputs.includes(name) ? runner.input(name) : "";
   const passed = orStop(buildArguments(inputOf));
   const keepInOutput = runner.input("keep-in-output");
   const title = runner.input("title");
@@ -23490,7 +23504,7 @@ function readSiteRequest(runner) {
 
 // src/services/running_site_actions.ts
 async function runPreview(options, ports) {
-  await runSiteAction(options, ports, (request2, runner) => {
+  await runSiteAction(options, ports, PREVIEW_INPUTS, (request2, runner) => {
     const changedOnly = orStop(changedOnlyOf(runner.input("changed-only")));
     const event = orStop(previewEventOf(runner.workflowEvent()));
     if (event.kind === "fork") {
@@ -23507,9 +23521,9 @@ async function runPreview(options, ports) {
     };
   });
 }
-async function runSiteAction(options, ports, publishingOf) {
+async function runSiteAction(options, ports, passedInputs, publishingOf) {
   try {
-    const request2 = readSiteRequest(ports.runner);
+    const request2 = readSiteRequest(ports.runner, passedInputs);
     const publishing = publishingOf(request2, ports.runner);
     if (publishing === void 0) return;
     const passed = optionsPassed(request2, publishing);
