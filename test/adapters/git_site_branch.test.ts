@@ -79,6 +79,19 @@ test("a removed folder is pushed removed, and a push after another's is behind",
   assert.equal(await siteBranch.commitAndPush(late, "gh-pages", "Too late"), "behind");
 });
 
+// Rule 22: a ref another push holds locked is a branch that moved on.
+test("a push while another holds the branch's ref is behind", async () => {
+  const checkout = await siteBranch.checkOut("gh-pages");
+  writeFileSync(path.join(checkout, "locked.html"), "locked");
+  const lock = path.join(remote, "refs", "heads", "gh-pages.lock");
+  writeFileSync(lock, "");
+  try {
+    assert.equal(await siteBranch.commitAndPush(checkout, "gh-pages", "Locked"), "behind");
+  } finally {
+    rmSync(lock);
+  }
+});
+
 test("a push the server refuses for another reason than being behind is refused", async () => {
   const checkout = await siteBranch.checkOut("gh-pages");
   writeFileSync(path.join(remote, "hooks", "pre-receive"), "#!/bin/sh\necho permission denied >&2\nexit 1\n", { mode: 0o755 });

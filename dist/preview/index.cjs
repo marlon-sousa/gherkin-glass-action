@@ -26128,7 +26128,7 @@ var GitSiteBranch = class {
     await this.git(checkout, ["commit", "--quiet", "-m", message]);
     const pushed = await this.git(checkout, ["push", "--quiet", this.remote, `HEAD:refs/heads/${branch}`], true);
     if (pushed.exitCode === 0) return "pushed";
-    if (/\[rejected\]|fetch first|non-fast-forward/.test(pushed.stderr)) return "behind";
+    if (/\[rejected\]|fetch first|non-fast-forward|cannot lock ref/.test(pushed.stderr)) return "behind";
     info(`git push failed: ${pushed.stderr.trim()}`);
     return "refused";
   }

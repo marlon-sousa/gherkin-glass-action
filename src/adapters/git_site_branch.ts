@@ -68,8 +68,8 @@ export class GitSiteBranch implements SiteBranch {
     await this.git(checkout, ["commit", "--quiet", "-m", message]);
     const pushed = await this.git(checkout, ["push", "--quiet", this.remote, `HEAD:refs/heads/${branch}`], true);
     if (pushed.exitCode === 0) return "pushed";
-    // git push says "[rejected]" with "fetch first" or "non-fast-forward" when the branch moved on.
-    if (/\[rejected\]|fetch first|non-fast-forward/.test(pushed.stderr)) return "behind";
+    // git 2.43.0 push says "[rejected]" with "fetch first" or "non-fast-forward" when the branch moved on, and "cannot lock ref" when another push is updating it.
+    if (/\[rejected\]|fetch first|non-fast-forward|cannot lock ref/.test(pushed.stderr)) return "behind";
     core.info(`git push failed: ${pushed.stderr.trim()}`);
     return "refused";
   }
