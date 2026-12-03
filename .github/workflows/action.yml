@@ -92,7 +92,7 @@ jobs:
           echo "$actual"
           test "$actual" = "$EXPECTED"
       - name: Check the site was written
-        run: test -f test/fixtures/site/site/index.html && test -f test/fixtures/site/site/shop/basket.html
+        run: test -f test/fixtures/site/site/index.html && test -f test/fixtures/site/site/assets/anchors.json
 
   acceptance:
     name: the actions end to end (${{ matrix.runner }})

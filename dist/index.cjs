@@ -21359,18 +21359,26 @@ var require_semver2 = __commonJS({
 
 // ghg-options.json
 var ghg_options_default = {
-  tested: "1.1.0",
+  tested: "2.0.0",
   since: {
-    config: "1.0.0",
-    input: "1.0.0",
-    output: "1.0.0",
-    title: "1.0.0",
-    "version-name": "1.0.0",
-    "front-page": "1.0.0",
-    only: "1.0.0",
-    preview: "1.0.0",
-    "keep-in-output": "1.1.0",
-    "message-format": "1.1.0"
+    config: "2.0.0",
+    input: "2.0.0",
+    output: "2.0.0",
+    title: "2.0.0",
+    "front-page": "2.0.0",
+    only: "2.0.0",
+    "keep-in-output": "2.0.0",
+    "source-link": "2.0.0",
+    "allow-unnamed": "2.0.0",
+    "collapse-rules": "2.0.0",
+    "collapse-scenarios": "2.0.0",
+    "show-tree": "2.0.0",
+    "inline-backgrounds": "2.0.0",
+    "accent-light": "2.0.0",
+    "accent-dark": "2.0.0",
+    "tag-link": "2.0.0",
+    "replace-existing-version": "2.0.0",
+    "message-format": "2.0.0"
   }
 };
 
@@ -23994,15 +24002,26 @@ var BUILD_OPTIONS = [
   { name: "input", takes: "value" },
   { name: "output", takes: "value" },
   { name: "title", takes: "value" },
-  { name: "version-name", takes: "value" },
   { name: "front-page", takes: "value" },
   { name: "only", takes: "value" },
-  { name: "preview", takes: "nothing" },
-  { name: "keep-in-output", takes: "lines" }
+  { name: "keep-in-output", takes: "lines" },
+  { name: "source-link", takes: "value" },
+  { name: "allow-unnamed", takes: "value" },
+  { name: "collapse-rules", takes: "value" },
+  { name: "collapse-scenarios", takes: "value" },
+  { name: "show-tree", takes: "value" },
+  { name: "inline-backgrounds", takes: "value" },
+  { name: "accent-light", takes: "value" },
+  { name: "accent-dark", takes: "value" },
+  { name: "tag-link", takes: "links" },
+  { name: "replace-existing-version", takes: "value" }
 ];
 var ACTION_OPTIONS = ["message-format"];
+var LINK_PARTS = 3;
 function buildAsked(input) {
-  return trueOrFalse("build", input);
+  if (input === "true") return true;
+  if (input === "false" || input === "") return false;
+  return { problem: "build must be true or false." };
 }
 function buildArguments(inputOf) {
   const passed = [];
@@ -24016,19 +24035,23 @@ function buildArguments(inputOf) {
       passed.push(...linesOf(value).map((line) => `--${option.name}=${line}`));
       continue;
     }
-    const given = trueOrFalse(option.name, value);
-    if (typeof given !== "boolean") return given;
-    if (given) passed.push(`--${option.name}`);
+    const links = linksOf(value);
+    const wrong = links.findIndex((link) => link.length !== LINK_PARTS);
+    const wrongLink = links[wrong];
+    if (wrongLink !== void 0) {
+      return {
+        problem: `${option.name} must give each link as three lines, its pattern, its address and its text, but its link ${wrong + 1} has ${wrongLink.length}.`
+      };
+    }
+    passed.push(...links.flatMap((link) => [`--${option.name}`, ...link]));
   }
   return passed;
 }
-function trueOrFalse(name, input) {
-  if (input === "true") return true;
-  if (input === "false" || input === "") return false;
-  return { problem: `${name} must be true or false.` };
-}
 function linesOf(input) {
   return input.split(/\r?\n/).filter((line) => line.trim() !== "");
+}
+function linksOf(input) {
+  return input.split(/\r?\n[^\S\r\n]*(?=\r?\n|$)/).map(linesOf).filter((link) => link.length > 0);
 }
 
 // src/policies/versions.ts
@@ -24038,7 +24061,7 @@ var VERSION = new RegExp(
 );
 var STABLE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 function namedVersion(input) {
-  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 1.2.0." };
+  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 2.1.0." };
 }
 function majorOf(version) {
   return Number.parseInt(version, 10);
@@ -24074,22 +24097,24 @@ function fieldOf(value, name) {
   return typeof value === "object" && value !== null && name in value ? Reflect.get(value, name) : void 0;
 }
 
-// src/policies/build_report.ts
-var NO_REPORT_PROBLEM = "ghg build gave no report of how it ended.";
-var NO_REPORT = { problem: NO_REPORT_PROBLEM };
-function buildReportOf(standardOutput) {
+// src/policies/ghg_report.ts
+function noReportProblem(command) {
+  return `ghg ${command} gave no report of how it ended.`;
+}
+function ghgReportOf(standardOutput, command) {
   const lastLine = standardOutput.trimEnd().split(/\r?\n/).at(-1) ?? "";
+  const noReport = { problem: noReportProblem(command) };
   let report;
   try {
     report = JSON.parse(lastLine);
   } catch {
-    return NO_REPORT;
+    return noReport;
   }
   const [outcome, output, errors] = ["outcome", "output", "errors"].map((name) => fieldOf(report, name));
   if (outcome === "built" && typeof output === "string") return { outcome, output };
-  if (outcome === "nothing-to-build") return { outcome };
+  if (outcome === "nothing-to-build" || outcome === "removed" || outcome === "nothing-to-remove") return { outcome };
   if (outcome === "stopped" && Array.isArray(errors)) return { outcome, errors: errors.flatMap(problemOf) };
-  return NO_REPORT;
+  return noReport;
 }
 function problemOf(error2) {
   const [path13, line, message] = ["path", "line", "message"].map((name) => fieldOf(error2, name));
@@ -24902,9 +24927,13 @@ function configuredPaths(configText) {
 }
 
 // src/services/building.ts
+var BUILD = { name: "build", words: ["build"] };
 async function buildSite(ghg, request, ports) {
-  const run = await ports.process.run(ghg, ["build", ...request.buildArguments, "--message-format=json"]);
-  const report = buildReportOf(run.standardOutput);
+  return runGhg(ghg, BUILD, request, ports);
+}
+async function runGhg(ghg, command, request, ports) {
+  const run = await ports.process.run(ghg, [...command.words, ...request.buildArguments, "--message-format=json"]);
+  const report = ghgReportOf(run.standardOutput, command.name);
   if ("outcome" in report && report.outcome === "stopped") {
     const paths = reportPathsOf({ ...request, configText: await ports.files.readText(request.configFile) });
     for (const problem of report.errors) {
@@ -24912,9 +24941,9 @@ async function buildSite(ghg, request, ports) {
       if (annotation !== void 0) ports.runner.annotate(annotation);
     }
   }
-  if (run.status !== 0) throw new ActionStop(`ghg build stopped with status ${run.status}.`);
+  if (run.status !== 0) throw new ActionStop(`ghg ${command.name} stopped with status ${run.status}.`);
   const passed = orStop(report);
-  if (passed.outcome === "stopped") throw new ActionStop(NO_REPORT_PROBLEM);
+  if (passed.outcome === "stopped") throw new ActionStop(noReportProblem(command.name));
   return passed;
 }
 

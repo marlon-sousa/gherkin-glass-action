@@ -15,7 +15,7 @@ const STABLE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /** Without its v, or the sentence the action stops with. */
 export function namedVersion(input: string): string | { readonly problem: string } {
-  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 1.2.0." };
+  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 2.1.0." };
 }
 
 export function majorOf(version: string): number {

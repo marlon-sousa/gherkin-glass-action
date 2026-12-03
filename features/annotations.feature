@@ -7,7 +7,7 @@ Feature: Annotations
     Given the repository holds the feature file "specs/shop/basket.feature"
     And the repository holds the file "specs/shop/broken.feature" with "Feature without a colon"
     When a push runs the action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
       | build       | true  |
       | input       | specs |
     Then the action fails with "ghg build stopped with status 1."
@@ -17,7 +17,7 @@ Feature: Annotations
     Given the repository holds the feature file "features/basket.feature"
     And the repository holds the file "docs/ghg.toml" with "colour = 1"
     When a push runs the action with:
-      | ghg-version | 1.1.0         |
+      | ghg-version | 2.0.0         |
       | build       | true          |
       | config      | docs/ghg.toml |
     Then the action fails with "ghg build stopped with status 1."

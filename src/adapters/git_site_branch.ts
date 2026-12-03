@@ -1,6 +1,6 @@
 // Adapter: the branch Pages serves, through the git the runner has, with @actions/exec.
 
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import * as core from "@actions/core";
@@ -59,10 +59,6 @@ export class GitSiteBranch implements SiteBranch {
     await this.git(checkout, ["fetch", "--quiet", "--depth=1", this.remote, `refs/heads/${branch}`]);
     await this.git(checkout, ["checkout", "--quiet", "--force", "-B", branch, "FETCH_HEAD"]);
     return checkout;
-  }
-
-  async removeFolder(checkout: string, folder: string): Promise<void> {
-    await rm(path.join(checkout, ...folder.split("/")), { recursive: true, force: true });
   }
 
   async commitAndPush(checkout: string, branch: string, message: string): Promise<PushOutcome> {

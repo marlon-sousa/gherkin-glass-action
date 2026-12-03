@@ -6,7 +6,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import ghgOptions from "../../ghg-options.json" with { type: "json" };
 import { isOlder, majorOf, namedVersion, newestStable, type ReleaseListing } from "../../src/policies/versions.ts";
 
-const PROBLEM = { problem: "ghg-version must be a version of ghg, such as 1.2.0." };
+const PROBLEM = { problem: "ghg-version must be a version of ghg, such as 2.1.0." };
 
 test("ghg-version names a version, with or without the tag's v, pre-releases included", () => {
   assert.equal(namedVersion("1.2.0"), "1.2.0");

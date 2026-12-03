@@ -71,7 +71,7 @@ test("nothing changed makes no commit", async () => {
 test("a removed folder is pushed removed, and a push after another's is behind", async () => {
   const late = await siteBranch.checkOut("gh-pages");
   const first = await siteBranch.checkOut("gh-pages");
-  await siteBranch.removeFolder(first, "previews/pr-12");
+  rmSync(path.join(first, "previews", "pr-12"), { recursive: true });
   assert.equal(existsSync(path.join(first, "previews", "pr-12")), false);
   assert.equal(await siteBranch.commitAndPush(first, "gh-pages", "Remove the preview of pull request #12"), "pushed");
   assert.equal(git("ls-tree", "-r", "--name-only", "gh-pages"), "");

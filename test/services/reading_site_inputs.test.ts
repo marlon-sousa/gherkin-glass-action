@@ -53,6 +53,6 @@ test("an input that cannot be used stops the action", () => {
   );
   assert.throws(
     () => readSiteRequest(new FakeRunner({ ...DEFAULTS, "ghg-version": "latest" })),
-    (error) => error instanceof ActionStop && error.message === "ghg-version must be a version of ghg, such as 1.2.0.",
+    (error) => error instanceof ActionStop && error.message === "ghg-version must be a version of ghg, such as 2.1.0.",
   );
 });

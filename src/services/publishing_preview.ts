@@ -7,10 +7,10 @@ import { addressOf } from "../policies/pages_source.ts";
 import { previewTitleOf } from "../policies/preview_title.ts";
 import { builtFromOf, previewCommentAmong, previewCommentOf, REMOVED_PREVIEW_COMMENT } from "../policies/preview_comment.ts";
 import { reportPathsOf, type ReportPaths } from "../policies/report_paths.ts";
-import { previewFolderOf } from "../policies/site_inputs.ts";
+import { previewFolderOf, previewNameOf } from "../policies/site_inputs.ts";
 import type { PreviewEvent } from "../policies/workflow_event.ts";
 import type { PullRequestComment } from "../ports/github_repository.ts";
-import { buildIntoBranch, changeBranch, servedSiteOf, type PublishingPorts } from "./publishing.ts";
+import { buildIntoBranch, changeBranch, removeFromBranch, servedSiteOf, type PublishingPorts } from "./publishing.ts";
 import type { SiteRequest } from "./reading_site_inputs.ts";
 
 export interface PreviewRequest extends SiteRequest {
@@ -21,8 +21,8 @@ export type OpenPullRequest = Extract<PreviewEvent, { readonly kind: "open" }>;
 
 const COMMENT_PROBLEM = "The comment of the pull request's preview cannot be written.";
 
-// The file ghg marks the folder of a site without versions with.
-const SITE_MARKER = "ghg-site.json";
+// The preview's shell, whose address ghg promises.
+const PREVIEW_SHELL = "index.html";
 
 export async function publishPreview(
   ghg: string,
@@ -40,6 +40,7 @@ export async function publishPreview(
   }
   const served = await servedSiteOf(request, ports);
   const folder = previewFolderOf(request.folder, event.pullRequest);
+  const command = { name: "preview add", words: ["preview", "add", previewNameOf(event.pullRequest)] };
   const comment = await previewCommentOn(event.pullRequest, ports);
   const builtFrom = comment === undefined ? undefined : builtFromOf(comment.body);
   const sourcesKept = await keepsSources(builtFrom, event.headCommit, paths, ports);
@@ -50,9 +51,10 @@ export async function publishPreview(
     {
       message: `Publish the preview of pull request #${event.pullRequest}`,
       apply: async (checkout) => {
-        const output = path.join(checkout, ...folder.split("/"));
-        if (sourcesKept && (await ports.files.isFile(path.join(output, SITE_MARKER)))) return false;
-        nothingToBuild = !(await buildIntoBranch(ghg, request, { checkout, folder }, [title, "--preview", ...only], ports));
+        const shell = path.join(checkout, ...folder.split("/"), PREVIEW_SHELL);
+        if (sourcesKept && (await ports.files.isFile(shell))) return false;
+        const output = { checkout, folder: request.folder };
+        nothingToBuild = !(await buildIntoBranch(ghg, command, request, output, [title, ...only], ports));
         return !nothingToBuild;
       },
     },
@@ -71,17 +73,17 @@ export async function publishPreview(
   await writeComment(event.pullRequest, comment, previewCommentOf(address, event.headCommit), ports);
 }
 
-export async function removePreview(pullRequest: number, request: SiteRequest, ports: PublishingPorts): Promise<void> {
+export async function removePreview(ghg: string, pullRequest: number, request: SiteRequest, ports: PublishingPorts): Promise<void> {
   const served = await servedSiteOf(request, ports);
   const comment = await previewCommentOn(pullRequest, ports);
-  const folder = previewFolderOf(request.folder, pullRequest);
+  const command = { name: "preview remove", words: ["preview", "remove", previewNameOf(pullRequest)] };
   const outcome = await changeBranch(
     request.branch,
     served,
     {
       message: `Remove the preview of pull request #${pullRequest}`,
       apply: async (checkout) => {
-        await ports.siteBranch.removeFolder(checkout, folder);
+        await removeFromBranch(ghg, command, request, { checkout, folder: request.folder }, ports);
         return true;
       },
     },
