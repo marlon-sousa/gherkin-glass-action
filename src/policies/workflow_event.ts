@@ -8,13 +8,23 @@ export interface WorkflowEvent {
   readonly payload: unknown;
 }
 
+export type PublishEvent = { readonly kind: "add" | "remove"; readonly versionName: string };
+
 export type PreviewEvent =
   | { readonly kind: "fork" }
   | { readonly kind: "closed"; readonly pullRequest: number }
   /** headCommit is undefined when the payload gives none. */
   | { readonly kind: "open"; readonly pullRequest: number; readonly headCommit: string | undefined };
 
-export function versionNameOf(versionNameInput: string, refName: string): string {
+/** Throws on a delete event whose payload has no ref, which GitHub never sends. */
+export function publishEventOf(event: WorkflowEvent, versionNameInput: string): PublishEvent {
+  if (event.name !== "delete") return { kind: "add", versionName: versionNameOf(versionNameInput, event.refName) };
+  const deleted = fieldOf(event.payload, "ref");
+  if (typeof deleted !== "string") throw new Error("the delete event has no ref");
+  return { kind: "remove", versionName: versionNameOf(versionNameInput, deleted) };
+}
+
+function versionNameOf(versionNameInput: string, refName: string): string {
   // A version name is one folder name.
   return versionNameInput !== "" ? versionNameInput : refName.replaceAll("/", "-");
 }

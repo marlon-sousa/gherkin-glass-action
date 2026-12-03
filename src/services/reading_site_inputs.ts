@@ -9,6 +9,8 @@ import { buildRequestOf, readInstallRequest, type BuildRequest, type InstallRequ
 export interface SiteRequest extends SiteInputs {
   readonly install: InstallRequest;
   readonly token: string;
+  /** Empty when the input is not given. */
+  readonly config: string;
   /** Before the action adds where it is written and how. */
   readonly build: BuildRequest;
   readonly keepInOutput: string;
@@ -24,5 +26,5 @@ export function readSiteRequest(runner: Runner): SiteRequest {
   const passed = orStop(buildArguments(inputOf));
   const keepInOutput = runner.input("keep-in-output");
   const title = runner.input("title");
-  return { ...site, install, token: runner.input("token"), build: buildRequestOf(passed, inputOf), keepInOutput, title };
+  return { ...site, install, token: runner.input("token"), config: runner.input("config"), build: buildRequestOf(passed, inputOf), keepInOutput, title };
 }

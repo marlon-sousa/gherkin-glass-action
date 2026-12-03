@@ -10,7 +10,7 @@ import { ACCEPTANCE_TOOLS } from "./tools.ts";
 export interface WorkflowRequest {
   readonly action: "./" | "./publish" | "./preview";
   readonly inputs: Readonly<Record<string, string>>;
-  readonly event: { readonly name: "push" | "pull_request"; readonly payload: object };
+  readonly event: { readonly name: "push" | "pull_request" | "delete"; readonly payload: object };
   readonly files: Readonly<Record<string, string>>;
   /** In bash; undefined when there is none. */
   readonly laterStep: string | undefined;
@@ -102,7 +102,7 @@ async function actPrints(repository: string, event: string, options: string[]): 
 function workflowOf(request: WorkflowRequest): string {
   const inputs = Object.entries(request.inputs).map(([name, value]) => `          ${name}: ${JSON.stringify(value)}`);
   return [
-    "on: [push, pull_request]",
+    "on: [push, pull_request, delete]",
     "jobs:",
     "  acceptance:",
     "    runs-on: ubuntu-latest",

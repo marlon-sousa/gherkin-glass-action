@@ -1,6 +1,7 @@
 Feature: Publishing a version of the site
   The publish action adds a version of the site beside the versions already on the branch Pages
-  serves (docs/BEHAVIOUR.md, "The publish action").
+  serves, and removes it when its branch or tag is deleted (docs/BEHAVIOUR.md, "The publish
+  action").
 
   Background:
     Given the repository holds the feature file "features/shop/basket.feature"
@@ -13,7 +14,7 @@ Feature: Publishing a version of the site
       | CNAME      |
       | index.html |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0    |
+      | ghg-version | 2.0.0    |
       | folder      | features |
     Then the action passes
     And the branch "gh-pages" holds "features/main/index.html"
@@ -28,8 +29,8 @@ Feature: Publishing a version of the site
       | .nojekyll |
       | README.md |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
-    Then the action fails with "ghg build stopped with status 1."
+      | ghg-version | 2.0.0 |
+    Then the action fails with "ghg version add stopped with status 1."
     And the branch "gh-pages" has 1 commit
 
   @rule-23
@@ -38,7 +39,7 @@ Feature: Publishing a version of the site
     And the branch "gh-pages" holds:
       | .nojekyll |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
       | input       | docs  |
     Then the action passes
     And the log says "ghg read no feature file, so nothing is published."
@@ -50,7 +51,34 @@ Feature: Publishing a version of the site
     Given the branch "gh-pages" holds:
       | .nojekyll |
     When a push of the branch "feature/login" runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the branch "gh-pages" holds "feature-login/index.html"
     And the newest commit of "gh-pages" says "Publish the site's version feature-login"
+
+  @rule-31
+  Scenario: A deleted branch's version is removed
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And a push of the branch "feature/login" has published the site
+    And a push has published the site
+    When the branch "feature/login" is deleted, and runs the publish action with:
+      | ghg-version | 2.0.0 |
+    Then the action passes
+    And the log says "ghg 2.0.0 is installed."
+    And the branch "gh-pages" does not hold "feature-login"
+    And the branch "gh-pages" holds "main/index.html"
+    And the newest commit of "gh-pages" says "Remove the site's version feature-login"
+    And the log says "The site's version feature-login is removed from gh-pages."
+    And the output "address" is ""
+
+  @rule-31
+  Scenario: A deleted branch without a version leaves the branch as it is
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And a push has published the site
+    When the branch "feature/login" is deleted, and runs the publish action with:
+      | ghg-version | 2.0.0 |
+    Then the action passes
+    And the log says "The site on gh-pages is already up to date."
+    And the branch "gh-pages" has 2 commits

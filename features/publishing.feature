@@ -12,14 +12,14 @@ Feature: Publishing on GitHub Pages
     And the branch "gh-pages" holds:
       | .nojekyll |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "Pages does not deploy from the branch gh-pages: in the repository's Settings, under Pages, set the source to \"Deploy from a branch\" and choose gh-pages."
 
   @rule-20
   Scenario: A missing branch is made, and the maintainer is told how to set Pages to it
     Given Pages deploys with a workflow
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "The branch gh-pages is made: in the repository's Settings, under Pages, set the source to \"Deploy from a branch\" and choose gh-pages, and add an empty .nojekyll file at its root."
     And the branch "gh-pages" has 1 commit
 
@@ -29,7 +29,7 @@ Feature: Publishing on GitHub Pages
     And the branch "gh-pages" holds:
       | docs/.nojekyll |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0    |
+      | ghg-version | 2.0.0    |
       | folder      | features |
     Then the action fails with "Pages serves the folder /docs of gh-pages, so folder must be in it."
 
@@ -40,7 +40,7 @@ Feature: Publishing on GitHub Pages
       | .nojekyll |
       | CNAME     |
     When a push runs the publish action with:
-      | ghg-version  | 1.1.0  |
+      | ghg-version  | 2.0.0  |
       | version-name | v1.0.0 |
     Then the action passes
     And the branch "gh-pages" holds "v1.0.0/index.html"
@@ -55,7 +55,7 @@ Feature: Publishing on GitHub Pages
       | .nojekyll |
       | README.md |
     When a push runs the publish action with:
-      | ghg-version    | 1.1.0     |
+      | ghg-version    | 2.0.0     |
       | keep-in-output | README.md |
     Then the action passes
     And the branch "gh-pages" holds "README.md"
@@ -67,7 +67,7 @@ Feature: Publishing on GitHub Pages
     And the branch "gh-pages" holds:
       | index.html |
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "Pages runs Jekyll on gh-pages, which leaves out pages whose names start with _: add an empty .nojekyll file to the folder / of gh-pages."
     And the branch "gh-pages" has 1 commit
 
@@ -78,7 +78,7 @@ Feature: Publishing on GitHub Pages
       | .nojekyll |
     And a push has published the site
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action passes
     And the log says "The site on gh-pages is already up to date."
     And the branch "gh-pages" has 2 commits
@@ -90,6 +90,6 @@ Feature: Publishing on GitHub Pages
       | .nojekyll |
     And the token may not push
     When a push runs the publish action with:
-      | ghg-version | 1.1.0 |
+      | ghg-version | 2.0.0 |
     Then the action fails with "The site cannot be pushed to gh-pages: the workflow needs the permission contents: write."
     And the branch "gh-pages" has 1 commit

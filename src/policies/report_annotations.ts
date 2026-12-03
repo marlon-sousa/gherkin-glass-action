@@ -1,7 +1,7 @@
 // Policy: the annotation a problem of ghg build's report becomes.
 
 import path from "node:path";
-import type { BuildProblem } from "./build_report.ts";
+import type { BuildProblem } from "./ghg_report.ts";
 import type { ReportPaths } from "./report_paths.ts";
 
 export interface Annotation {

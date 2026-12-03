@@ -25,9 +25,9 @@ test("the token is sent only on github.com", () => {
 
 test("a build is asked with its arguments, its folders and its configuration file", () => {
   const request = readRequest(
-    new FakeRunner({ "ghg-version": "v1.2.0", build: "true", input: "specs", output: "public", title: "T" }),
+    new FakeRunner({ "ghg-version": "v2.1.0", build: "true", input: "specs", output: "public", title: "T" }),
   );
-  assert.equal(request.install.version, "1.2.0");
+  assert.equal(request.install.version, "2.1.0");
   assert.deepEqual(request.build, {
     buildArguments: ["--input=specs", "--output=public", "--title=T"],
     input: "specs",
@@ -37,8 +37,8 @@ test("a build is asked with its arguments, its folders and its configuration fil
 });
 
 test("each input that cannot be used stops the action", () => {
-  stops(new FakeRunner({ "ghg-version": "latest" }), "ghg-version must be a version of ghg, such as 1.2.0.");
+  stops(new FakeRunner({ "ghg-version": "latest" }), "ghg-version must be a version of ghg, such as 2.1.0.");
   stops(new FakeRunner({ build: "yes" }), "build must be true or false.");
-  stops(new FakeRunner({ preview: "yes" }), "preview must be true or false.");
+  stops(new FakeRunner({ "tag-link": "@a\nb" }), "tag-link must give each link as three lines, its pattern, its address and its text, but its link 1 has 2.");
   stops(new FakeRunner({}, "Linux", "ARM"), "ghg has no build for Linux on ARM.");
 });

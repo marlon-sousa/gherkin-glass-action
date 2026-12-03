@@ -19,7 +19,7 @@ inputs:
     required: false
     default: ""
   ghg-version:
-    description: The release of ghg to install, such as 1.2.0. By default, the newest stable release of ghg of this action's major version.
+    description: The release of ghg to install, such as 2.1.0. By default, the newest stable release of ghg of this action's major version.
     required: false
     default: ""
   token:
@@ -27,23 +27,23 @@ inputs:
     required: false
     default: ${{ github.token }}
   config:
-    description: The --config option of ghg build, the configuration file to read. Left out when empty.
+    description: The --config option of ghg, the configuration file to read. Left out when empty.
     required: false
     default: ""
   input:
-    description: The --input option of ghg build, the folder of feature files to read. Left out when empty.
+    description: The --input option of ghg preview add, the folder of feature files to read. Left out when empty.
     required: false
     default: ""
   title:
-    description: The site's title, passed to ghg build as --title, followed by ", pull request #<number>". When empty, the title of the configuration file, or else Feature files, is followed by it.
+    description: The site's title, passed to ghg preview add as --title, followed by ", pull request #<number>". When empty, the title of the configuration file, or else Feature files, is followed by it.
     required: false
     default: ""
   front-page:
-    description: The --front-page option of ghg build, the Markdown template of the site's front page. Left out when empty.
+    description: The --front-page option of ghg preview add, the Markdown template of the site's front page. Left out when empty.
     required: false
     default: ""
   keep-in-output:
-    description: The patterns of what ghg leaves alone in the folder the site goes into, in the gitignore syntax, one on each line, passed to ghg build after /.nojekyll and /CNAME, which the action always keeps. When empty, the patterns of the configuration file's keep_in_output are passed instead.
+    description: The patterns of what ghg leaves alone in the folder the site goes into, in the gitignore syntax, one on each line, passed to ghg after /.nojekyll and /CNAME, which the action always keeps. When empty, the patterns of the configuration file's keep_in_output are passed instead.
     required: false
     default: ""
   changed-only:

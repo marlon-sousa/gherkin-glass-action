@@ -13,7 +13,7 @@ import {
 import type { SiteInputs } from "../policies/site_inputs.ts";
 import type { GitHubRepository } from "../ports/github_repository.ts";
 import type { SiteBranch } from "../ports/site_branch.ts";
-import { buildSite, type BuildingPorts } from "./building.ts";
+import { runGhg, type BuildingPorts, type GhgCommand } from "./building.ts";
 import type { SiteRequest } from "./reading_site_inputs.ts";
 
 export interface PublishingPorts extends BuildingPorts {
@@ -75,17 +75,40 @@ function pushRefusedProblem(branch: string): string {
   return `The site cannot be pushed to ${branch}: the workflow needs the permission contents: write.`;
 }
 
+/** The folder of the checked-out branch the site goes into, folder relative to its root. */
+interface BranchOutput {
+  readonly checkout: string;
+  readonly folder: string;
+}
+
 /** False when ghg had nothing to build. */
 export async function buildIntoBranch(
   ghg: string,
+  command: GhgCommand,
   request: SiteRequest,
-  output: { readonly checkout: string; readonly folder: string },
+  output: BranchOutput,
   added: readonly string[],
   ports: PublishingPorts,
 ): Promise<boolean> {
-  const kept = keptInOutputArguments(request.keepInOutput, await ports.files.readText(request.build.configFile));
-  const outputArgument = `--output=${path.join(output.checkout, ...output.folder.split("/"))}`;
-  const buildArguments = [...request.build.buildArguments, ...kept, outputArgument, ...added];
-  const built = await buildSite(ghg, { ...request.build, buildArguments }, ports);
+  const buildArguments = [...request.build.buildArguments, ...(await outputArguments(request, output, ports)), ...added];
+  const built = await runGhg(ghg, command, { ...request.build, buildArguments }, ports);
   return built.outcome === "built";
+}
+
+/** Runs a command that removes from the output folder, which takes only --config and --keep-in-output of the inputs. */
+export async function removeFromBranch(
+  ghg: string,
+  command: GhgCommand,
+  request: SiteRequest,
+  output: BranchOutput,
+  ports: PublishingPorts,
+): Promise<void> {
+  const config = request.config === "" ? [] : [`--config=${request.config}`];
+  const buildArguments = [...config, ...(await outputArguments(request, output, ports))];
+  await runGhg(ghg, command, { ...request.build, buildArguments }, ports);
+}
+
+async function outputArguments(request: SiteRequest, output: BranchOutput, ports: PublishingPorts): Promise<readonly string[]> {
+  const kept = keptInOutputArguments(request.keepInOutput, await ports.files.readText(request.build.configFile));
+  return [...kept, `--output=${path.join(output.checkout, ...output.folder.split("/"))}`];
 }

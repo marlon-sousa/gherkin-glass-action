@@ -22129,8 +22129,100 @@ var require_lib = __commonJS({
   }
 });
 
-// paired-ghg.json
-var paired_ghg_default = { version: "1.1.0" };
+// ghg-options.json
+var ghg_options_default = {
+  tested: "2.0.0",
+  since: {
+    config: "2.0.0",
+    input: "2.0.0",
+    output: "2.0.0",
+    title: "2.0.0",
+    "front-page": "2.0.0",
+    only: "2.0.0",
+    "keep-in-output": "2.0.0",
+    "source-link": "2.0.0",
+    "allow-unnamed": "2.0.0",
+    "collapse-rules": "2.0.0",
+    "collapse-scenarios": "2.0.0",
+    "show-tree": "2.0.0",
+    "inline-backgrounds": "2.0.0",
+    "accent-light": "2.0.0",
+    "accent-dark": "2.0.0",
+    "tag-link": "2.0.0",
+    "replace-existing-version": "2.0.0",
+    "message-format": "2.0.0"
+  }
+};
+
+// src/action_stop.ts
+var ActionStop = class extends Error {
+  name = "ActionStop";
+  sentences;
+  constructor(...sentences) {
+    super(sentences.join(" "));
+    this.sentences = sentences;
+  }
+};
+function orStop(result) {
+  if (typeof result === "object" && result !== null && "problem" in result) throw new ActionStop(result.problem);
+  return result;
+}
+function stopSentencesOf(error2) {
+  return error2 instanceof ActionStop ? error2.sentences : [`The action failed unexpectedly: ${String(error2)}`];
+}
+
+// src/policies/build_arguments.ts
+var BUILD_OPTIONS = [
+  { name: "config", takes: "value" },
+  { name: "input", takes: "value" },
+  { name: "output", takes: "value" },
+  { name: "title", takes: "value" },
+  { name: "front-page", takes: "value" },
+  { name: "only", takes: "value" },
+  { name: "keep-in-output", takes: "lines" },
+  { name: "source-link", takes: "value" },
+  { name: "allow-unnamed", takes: "value" },
+  { name: "collapse-rules", takes: "value" },
+  { name: "collapse-scenarios", takes: "value" },
+  { name: "show-tree", takes: "value" },
+  { name: "inline-backgrounds", takes: "value" },
+  { name: "accent-light", takes: "value" },
+  { name: "accent-dark", takes: "value" },
+  { name: "tag-link", takes: "links" },
+  { name: "replace-existing-version", takes: "value" }
+];
+var ACTION_OPTIONS = ["message-format"];
+var LINK_PARTS = 3;
+function buildArguments(inputOf) {
+  const passed = [];
+  for (const option of BUILD_OPTIONS) {
+    const value = inputOf(option.name);
+    if (option.takes === "value") {
+      if (value !== "") passed.push(`--${option.name}=${value}`);
+      continue;
+    }
+    if (option.takes === "lines") {
+      passed.push(...linesOf(value).map((line) => `--${option.name}=${line}`));
+      continue;
+    }
+    const links = linksOf(value);
+    const wrong = links.findIndex((link) => link.length !== LINK_PARTS);
+    const wrongLink = links[wrong];
+    if (wrongLink !== void 0) {
+      return {
+        problem: `${option.name} must give each link as three lines, its pattern, its address and its text, but its link ${wrong + 1} has ${wrongLink.length}.`
+      };
+    }
+    passed.push(...links.flatMap((link) => [`--${option.name}`, ...link]));
+  }
+  return passed;
+}
+function linesOf(input) {
+  return input.split(/\r?\n/).filter((line) => line.trim() !== "");
+}
+function linksOf(input) {
+  return input.split(/\r?\n[^\S\r\n]*(?=\r?\n|$)/).map(linesOf).filter((link) => link.length > 0);
+}
 
 // src/policies/versions.ts
 var IDENTIFIER = String.raw`(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)`;
@@ -22139,7 +22231,7 @@ var VERSION = new RegExp(
 );
 var STABLE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 function namedVersion(input) {
-  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 1.2.0." };
+  return VERSION.exec(input)?.[1] ?? { problem: "ghg-version must be a version of ghg, such as 2.1.0." };
 }
 function majorOf(version) {
   return Number.parseInt(version, 10);
@@ -22147,27 +22239,33 @@ function majorOf(version) {
 function newestStable(releases, major) {
   return releases.filter((release) => !release.draft && !release.prerelease).map((release) => STABLE_TAG.exec(release.tag)).flatMap((match) => match ? [[match[1], match[2], match[3]].map(Number)] : []).filter(([releaseMajor]) => releaseMajor === major).sort(([, aMinor = 0, aPatch = 0], [, bMinor = 0, bPatch = 0]) => aMinor - bMinor || aPatch - bPatch).map((numbers) => numbers.join(".")).at(-1);
 }
-var FIRST_BUILDING = [1, 1, 0];
-function buildingProblem(version) {
+function isOlder(version, release) {
   const [numbers = "", preRelease] = version.split(/-(.*)/s);
   const [major = 0, minor = 0, patch = 0] = numbers.split(".").map(Number);
-  const [firstMajor = 0, firstMinor = 0, firstPatch = 0] = FIRST_BUILDING;
-  const order = major - firstMajor || minor - firstMinor || patch - firstPatch;
-  const older = order < 0 || order === 0 && preRelease !== void 0;
-  return older ? { problem: `The action builds with ghg ${FIRST_BUILDING.join(".")} or newer, not ${version}.` } : void 0;
+  const [releaseMajor = 0, releaseMinor = 0, releasePatch = 0] = release.split(".").map(Number);
+  const order = major - releaseMajor || minor - releaseMinor || patch - releasePatch;
+  return order < 0 || order === 0 && preRelease !== void 0;
 }
 
-// src/action_stop.ts
-var ActionStop = class extends Error {
-  name = "ActionStop";
-};
-function orStop(result) {
-  if (typeof result === "object" && result !== null && "problem" in result) throw new ActionStop(result.problem);
-  return result;
+// src/policies/ghg_options.ts
+function tooOldFor(version, passed, options) {
+  const tooNew = (option) => {
+    const release = options.since[option];
+    return release !== void 0 && isOlder(version, release) ? [{ option, release }] : [];
+  };
+  const newestOfAction = passed.byAction.flatMap(tooNew).map(({ release }) => release).reduce((newest, release) => newest === void 0 || isOlder(newest, release) ? release : newest, void 0);
+  const ofAction = newestOfAction === void 0 ? [] : [`The action builds with ghg ${newestOfAction} or newer, not ${version}.`];
+  const ofInputs = passed.byInputs.flatMap(tooNew).map(({ option, release }) => `${option} needs ghg ${release} or newer, not ${version}.`);
+  return [...ofAction, ...ofInputs];
+}
+function optionsOf(buildArguments2) {
+  return [...new Set(buildArguments2.flatMap((argument) => /^--([a-z][a-z-]*)/.exec(argument)?.[1] ?? []))];
 }
 
 // src/policies/site_inputs.ts
 var SITE_BUILD_INPUTS = ["config", "input", "front-page"];
+var PUBLISH_OPTIONS = [...ACTION_OPTIONS, "output", "keep-in-output"];
+var PREVIEW_OPTIONS = [...PUBLISH_OPTIONS, "title", "only"];
 function siteInputsOf(inputOf) {
   if (inputOf("to") !== "github-pages") return { problem: "to must be github-pages." };
   const branch = inputOf("branch");
@@ -22189,6 +22287,12 @@ function fieldOf(value, name) {
 }
 
 // src/policies/workflow_event.ts
+function publishEventOf(event, versionNameInput) {
+  if (event.name !== "delete") return { kind: "add", versionName: versionNameOf(versionNameInput, event.refName) };
+  const deleted = fieldOf(event.payload, "ref");
+  if (typeof deleted !== "string") throw new Error("the delete event has no ref");
+  return { kind: "remove", versionName: versionNameOf(versionNameInput, deleted) };
+}
 function versionNameOf(versionNameInput, refName) {
   return versionNameInput !== "" ? versionNameInput : refName.replaceAll("/", "-");
 }
@@ -22220,10 +22324,10 @@ function archiveName(version, platform2) {
 }
 
 // src/services/installing.ts
-async function installGhg(version, platform2, building, pairedMajor, ports) {
-  const installedVersion = version ?? await newestCompatible(pairedMajor, ports.releases);
-  const tooOld = building ? buildingProblem(installedVersion) : void 0;
-  if (tooOld !== void 0) throw new ActionStop(tooOld.problem);
+async function installGhg(version, platform2, passed, options, ports) {
+  const installedVersion = version ?? await newestCompatible(majorOf(options.tested), ports.releases);
+  const [tooOld, ...alsoTooOld] = passed === void 0 ? [] : tooOldFor(installedVersion, passed, options);
+  if (tooOld !== void 0) throw new ActionStop(tooOld, ...alsoTooOld);
   const folder = ports.toolCache.find(installedVersion) ?? await downloadGhg(installedVersion, platform2, ports);
   ports.runner.addToPath(folder);
   ports.runner.log(`ghg ${installedVersion} is installed.`);
@@ -23089,45 +23193,6 @@ function configuredPaths(configText) {
 // src/services/publishing.ts
 var import_node_path5 = __toESM(require("node:path"), 1);
 
-// src/policies/build_arguments.ts
-var BUILD_OPTIONS = [
-  { name: "config", takes: "value" },
-  { name: "input", takes: "value" },
-  { name: "output", takes: "value" },
-  { name: "title", takes: "value" },
-  { name: "version-name", takes: "value" },
-  { name: "front-page", takes: "value" },
-  { name: "only", takes: "value" },
-  { name: "preview", takes: "nothing" },
-  { name: "keep-in-output", takes: "lines" }
-];
-function buildArguments(inputOf) {
-  const passed = [];
-  for (const option of BUILD_OPTIONS) {
-    const value = inputOf(option.name);
-    if (option.takes === "value") {
-      if (value !== "") passed.push(`--${option.name}=${value}`);
-      continue;
-    }
-    if (option.takes === "lines") {
-      passed.push(...linesOf(value).map((line) => `--${option.name}=${line}`));
-      continue;
-    }
-    const given = trueOrFalse(option.name, value);
-    if (typeof given !== "boolean") return given;
-    if (given) passed.push(`--${option.name}`);
-  }
-  return passed;
-}
-function trueOrFalse(name, input) {
-  if (input === "true") return true;
-  if (input === "false" || input === "") return false;
-  return { problem: `${name} must be true or false.` };
-}
-function linesOf(input) {
-  return input.split(/\r?\n/).filter((line) => line.trim() !== "");
-}
-
 // src/policies/kept_in_output.ts
 var PAGES_FILES = ["/.nojekyll", "/CNAME"];
 function keptInOutputArguments(keepInOutput, configText) {
@@ -23146,22 +23211,24 @@ function configuredPatterns(configText) {
   }
 }
 
-// src/policies/build_report.ts
-var NO_REPORT_PROBLEM = "ghg build gave no report of how it ended.";
-var NO_REPORT = { problem: NO_REPORT_PROBLEM };
-function buildReportOf(standardOutput) {
+// src/policies/ghg_report.ts
+function noReportProblem(command) {
+  return `ghg ${command} gave no report of how it ended.`;
+}
+function ghgReportOf(standardOutput, command) {
   const lastLine = standardOutput.trimEnd().split(/\r?\n/).at(-1) ?? "";
+  const noReport = { problem: noReportProblem(command) };
   let report;
   try {
     report = JSON.parse(lastLine);
   } catch {
-    return NO_REPORT;
+    return noReport;
   }
   const [outcome, output, errors] = ["outcome", "output", "errors"].map((name) => fieldOf(report, name));
   if (outcome === "built" && typeof output === "string") return { outcome, output };
-  if (outcome === "nothing-to-build") return { outcome };
+  if (outcome === "nothing-to-build" || outcome === "removed" || outcome === "nothing-to-remove") return { outcome };
   if (outcome === "stopped" && Array.isArray(errors)) return { outcome, errors: errors.flatMap(problemOf) };
-  return NO_REPORT;
+  return noReport;
 }
 function problemOf(error2) {
   const [path14, line, message] = ["path", "line", "message"].map((name) => fieldOf(error2, name));
@@ -23179,9 +23246,9 @@ function annotationOf(problem, paths) {
 }
 
 // src/services/building.ts
-async function buildSite(ghg, request2, ports) {
-  const run = await ports.process.run(ghg, ["build", ...request2.buildArguments, "--message-format=json"]);
-  const report = buildReportOf(run.standardOutput);
+async function runGhg(ghg, command, request2, ports) {
+  const run = await ports.process.run(ghg, [...command.words, ...request2.buildArguments, "--message-format=json"]);
+  const report = ghgReportOf(run.standardOutput, command.name);
   if ("outcome" in report && report.outcome === "stopped") {
     const paths = reportPathsOf({ ...request2, configText: await ports.files.readText(request2.configFile) });
     for (const problem of report.errors) {
@@ -23189,9 +23256,9 @@ async function buildSite(ghg, request2, ports) {
       if (annotation !== void 0) ports.runner.annotate(annotation);
     }
   }
-  if (run.status !== 0) throw new ActionStop(`ghg build stopped with status ${run.status}.`);
+  if (run.status !== 0) throw new ActionStop(`ghg ${command.name} stopped with status ${run.status}.`);
   const passed = orStop(report);
-  if (passed.outcome === "stopped") throw new ActionStop(NO_REPORT_PROBLEM);
+  if (passed.outcome === "stopped") throw new ActionStop(noReportProblem(command.name));
   return passed;
 }
 
@@ -23227,24 +23294,33 @@ async function changeBranch(branch, served, change, ports) {
 function pushRefusedProblem(branch) {
   return `The site cannot be pushed to ${branch}: the workflow needs the permission contents: write.`;
 }
-async function buildIntoBranch(ghg, request2, output, added, ports) {
-  const kept = keptInOutputArguments(request2.keepInOutput, await ports.files.readText(request2.build.configFile));
-  const outputArgument = `--output=${import_node_path5.default.join(output.checkout, ...output.folder.split("/"))}`;
-  const buildArguments2 = [...request2.build.buildArguments, ...kept, outputArgument, ...added];
-  const built = await buildSite(ghg, { ...request2.build, buildArguments: buildArguments2 }, ports);
+async function buildIntoBranch(ghg, command, request2, output, added, ports) {
+  const buildArguments2 = [...request2.build.buildArguments, ...await outputArguments(request2, output, ports), ...added];
+  const built = await runGhg(ghg, command, { ...request2.build, buildArguments: buildArguments2 }, ports);
   return built.outcome === "built";
+}
+async function removeFromBranch(ghg, command, request2, output, ports) {
+  const config = request2.config === "" ? [] : [`--config=${request2.config}`];
+  const buildArguments2 = [...config, ...await outputArguments(request2, output, ports)];
+  await runGhg(ghg, command, { ...request2.build, buildArguments: buildArguments2 }, ports);
+}
+async function outputArguments(request2, output, ports) {
+  const kept = keptInOutputArguments(request2.keepInOutput, await ports.files.readText(request2.build.configFile));
+  return [...kept, `--output=${import_node_path5.default.join(output.checkout, ...output.folder.split("/"))}`];
 }
 
 // src/services/publishing_version.ts
 var import_node_path6 = require("node:path");
 async function publishVersion(ghg, request2, ports) {
   const served = await servedSiteOf(request2, ports);
+  const command = { name: "version add", words: ["version", "add", request2.versionName] };
+  const title = request2.title === "" ? [] : [`--title=${request2.title}`];
   const outcome = await changeBranch(
     request2.branch,
     served,
     {
       message: `Publish the site's version ${request2.versionName}`,
-      apply: (checkout) => buildIntoBranch(ghg, request2, { checkout, folder: request2.folder }, versionArguments(request2), ports)
+      apply: (checkout) => buildIntoBranch(ghg, command, request2, { checkout, folder: request2.folder }, title, ports)
     },
     ports
   );
@@ -23257,9 +23333,23 @@ async function publishVersion(ghg, request2, ports) {
   if (outcome === "pushed") ports.runner.log(`The site is published on ${request2.branch}, at ${address}.`);
   ports.runner.setOutput("address", address);
 }
-function versionArguments(request2) {
-  const title = request2.title === "" ? [] : [`--title=${request2.title}`];
-  return [...title, `--version-name=${request2.versionName}`];
+async function removeVersion(ghg, request2, ports) {
+  const served = await servedSiteOf(request2, ports);
+  const command = { name: "version remove", words: ["version", "remove", request2.versionName] };
+  const outcome = await changeBranch(
+    request2.branch,
+    served,
+    {
+      message: `Remove the site's version ${request2.versionName}`,
+      apply: async (checkout) => {
+        await removeFromBranch(ghg, command, request2, { checkout, folder: request2.folder }, ports);
+        return true;
+      }
+    },
+    ports
+  );
+  if (outcome === "pushed") ports.runner.log(`The site's version ${request2.versionName} is removed from ${request2.branch}.`);
+  ports.runner.setOutput("address", "");
 }
 
 // src/services/reading_inputs.ts
@@ -23287,36 +23377,45 @@ function readSiteRequest(runner) {
   const passed = orStop(buildArguments(inputOf));
   const keepInOutput = runner.input("keep-in-output");
   const title = runner.input("title");
-  return { ...site, install, token: runner.input("token"), build: buildRequestOf(passed, inputOf), keepInOutput, title };
+  return { ...site, install, token: runner.input("token"), config: runner.input("config"), build: buildRequestOf(passed, inputOf), keepInOutput, title };
 }
 
 // src/services/running_site_actions.ts
-async function runPublish(pairedMajor, ports) {
-  await runSiteAction(pairedMajor, ports, (request2, runner) => {
-    const versionName = versionNameOf(runner.input("version-name"), runner.workflowEvent().refName);
-    return async (installedGhg, publishingPorts) => publishVersion(await installedGhg(), { ...request2, versionName }, publishingPorts);
+async function runPublish(options, ports) {
+  await runSiteAction(options, ports, (request2, runner) => {
+    const event = publishEventOf(runner.workflowEvent(), runner.input("version-name"));
+    const versionRequest = { ...request2, versionName: event.versionName };
+    if (event.kind === "remove") {
+      return { removes: true, byAction: PUBLISH_OPTIONS, run: (ghg, publishingPorts) => removeVersion(ghg, versionRequest, publishingPorts) };
+    }
+    return { removes: false, byAction: PUBLISH_OPTIONS, run: (ghg, publishingPorts) => publishVersion(ghg, versionRequest, publishingPorts) };
   });
 }
-async function runSiteAction(pairedMajor, ports, publishingOf) {
+async function runSiteAction(options, ports, publishingOf) {
   try {
     const request2 = readSiteRequest(ports.runner);
     const publishing = publishingOf(request2, ports.runner);
     if (publishing === void 0) return;
-    const installedGhg = async () => {
-      const ghg = await installGhg(request2.install.version, request2.install.platform, true, pairedMajor, {
-        ...ports,
-        releases: ports.releasesWith(request2.install.releasesToken)
-      });
-      return ghg.program;
-    };
-    await publishing(installedGhg, {
+    const passed = optionsPassed(request2, publishing);
+    const ghg = await installGhg(request2.install.version, request2.install.platform, passed, options, {
+      ...ports,
+      releases: ports.releasesWith(request2.install.releasesToken)
+    });
+    await publishing.run(ghg.program, {
       ...ports,
       repository: ports.repositoryWith(request2.token),
       siteBranch: ports.siteBranchWith(request2.token)
     });
   } catch (error2) {
-    ports.runner.fail(error2 instanceof ActionStop ? error2.message : `The action failed unexpectedly: ${String(error2)}`);
+    for (const sentence of stopSentencesOf(error2)) ports.runner.fail(sentence);
   }
+}
+function optionsPassed(request2, publishing) {
+  const keepInOutput = linesOf(request2.keepInOutput).length === 0 ? [] : ["keep-in-output"];
+  const config = request2.config === "" ? [] : ["config"];
+  if (publishing.removes) return { byInputs: [...config, ...keepInOutput], byAction: publishing.byAction };
+  const title = request2.title === "" ? [] : ["title"];
+  return { byInputs: [...optionsOf(request2.build.buildArguments), ...keepInOutput, ...title], byAction: publishing.byAction };
 }
 
 // src/adapters/actions_runner.ts
@@ -25906,9 +26005,6 @@ var GitSiteBranch = class {
     await this.git(checkout, ["checkout", "--quiet", "--force", "-B", branch, "FETCH_HEAD"]);
     return checkout;
   }
-  async removeFolder(checkout, folder) {
-    await (0, import_promises2.rm)(import_node_path8.default.join(checkout, ...folder.split("/")), { recursive: true, force: true });
-  }
   async commitAndPush(checkout, branch, message) {
     await this.git(checkout, ["add", "--all"]);
     const staged = await this.git(checkout, ["diff", "--cached", "--quiet"], true);
@@ -25916,7 +26012,7 @@ var GitSiteBranch = class {
     await this.git(checkout, ["commit", "--quiet", "-m", message]);
     const pushed = await this.git(checkout, ["push", "--quiet", this.remote, `HEAD:refs/heads/${branch}`], true);
     if (pushed.exitCode === 0) return "pushed";
-    if (/\[rejected\]|fetch first|non-fast-forward/.test(pushed.stderr)) return "behind";
+    if (/\[rejected\]|fetch first|non-fast-forward|cannot lock ref/.test(pushed.stderr)) return "behind";
     info(`git push failed: ${pushed.stderr.trim()}`);
     return "refused";
   }
@@ -30290,4 +30386,4 @@ function siteActionPorts() {
 }
 
 // src/publish_main.ts
-void runPublish(majorOf(paired_ghg_default.version), siteActionPorts());
+void runPublish(ghg_options_default, siteActionPorts());

@@ -1,0 +1,23 @@
+{
+  "tested": "2.0.0",
+  "since": {
+    "config": "2.0.0",
+    "input": "2.0.0",
+    "output": "2.0.0",
+    "title": "2.0.0",
+    "front-page": "2.0.0",
+    "only": "2.0.0",
+    "keep-in-output": "2.0.0",
+    "source-link": "2.0.0",
+    "allow-unnamed": "2.0.0",
+    "collapse-rules": "2.0.0",
+    "collapse-scenarios": "2.0.0",
+    "show-tree": "2.0.0",
+    "inline-backgrounds": "2.0.0",
+    "accent-light": "2.0.0",
+    "accent-dark": "2.0.0",
+    "tag-link": "2.0.0",
+    "replace-existing-version": "2.0.0",
+    "message-format": "2.0.0"
+  }
+}

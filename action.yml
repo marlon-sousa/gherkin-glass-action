@@ -11,7 +11,7 @@ branding:
 
 inputs:
   ghg-version:
-    description: The release of ghg to install, such as 1.2.0. By default, the newest stable release of ghg of this action's major version.
+    description: The release of ghg to install, such as 2.1.0. By default, the newest stable release of ghg of this action's major version.
     required: false
     default: ""
   build:
@@ -38,10 +38,6 @@ inputs:
     description: The --title option of ghg build, the site's title. Left out when empty.
     required: false
     default: ""
-  version-name:
-    description: The --version-name option of ghg build, the version of the suite the site is built as. Left out when empty.
-    required: false
-    default: ""
   front-page:
     description: The --front-page option of ghg build, the Markdown template of the site's front page. Left out when empty.
     required: false
@@ -50,12 +46,48 @@ inputs:
     description: The --only option of ghg build, the file listing the feature files to build the site from, alone. Left out when empty.
     required: false
     default: ""
-  preview:
-    description: true to give ghg build the --preview option, building a site without versions whose every page asks search engines not to index it. Left out when false or empty.
-    required: false
-    default: ""
   keep-in-output:
     description: The --keep-in-output option of ghg build, the patterns of what ghg leaves alone in the output folder, in the gitignore syntax, one on each line, each passed as one --keep-in-output. Left out when empty.
+    required: false
+    default: ""
+  source-link:
+    description: 'The --source-link option of ghg build, the address of each feature file''s source, with {path} and {line}. Left out when empty.'
+    required: false
+    default: ""
+  allow-unnamed:
+    description: The --allow-unnamed option of ghg build, true or false, whether features, rules and scenarios may have no name. Left out when empty.
+    required: false
+    default: ""
+  collapse-rules:
+    description: The --collapse-rules option of ghg build, true or false, whether rules start collapsed. Left out when empty.
+    required: false
+    default: ""
+  collapse-scenarios:
+    description: The --collapse-scenarios option of ghg build, true or false, whether scenarios and backgrounds start collapsed. Left out when empty.
+    required: false
+    default: ""
+  show-tree:
+    description: The --show-tree option of ghg build, true or false, whether the folder tree is shown when a reader first opens the site. Left out when empty.
+    required: false
+    default: ""
+  inline-backgrounds:
+    description: The --inline-backgrounds option of ghg build, true or false, whether pages start with the backgrounds inside each scenario expanded. Left out when empty.
+    required: false
+    default: ""
+  accent-light:
+    description: 'The --accent-light option of ghg build, the light theme''s accent colour, such as "#0b4f9c". Left out when empty.'
+    required: false
+    default: ""
+  accent-dark:
+    description: 'The --accent-dark option of ghg build, the dark theme''s accent colour, such as "#8cc4ff". Left out when empty.'
+    required: false
+    default: ""
+  tag-link:
+    description: The --tag-link option of ghg build, the links from tags to another site, each as three lines, its pattern, its address and its text, with an empty line between links, each passed as one --tag-link. Left out when empty.
+    required: false
+    default: ""
+  replace-existing-version:
+    description: The --replace-existing-version option of ghg build, true or false, whether a build replaces the site an earlier build wrote. Left out when empty.
     required: false
     default: ""
 
