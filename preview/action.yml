@@ -83,7 +83,7 @@ inputs:
     required: false
     default: ""
   changed-only:
-    description: true for the preview to show only the feature files the pull request changes, and for none to be published when it changes none.
+    description: true for the preview to show only the feature files the pull request changes, and for any earlier preview to be removed when it adds or changes none.
     required: false
     default: "false"
 

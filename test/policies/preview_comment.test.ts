@@ -2,7 +2,14 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { builtFromOf, previewCommentAmong, previewCommentOf, REMOVED_PREVIEW_COMMENT } from "../../src/policies/preview_comment.ts";
+import {
+  builtFromOf,
+  emptyPreviewCommentOf,
+  NO_CHANGED_FEATURE_FILE,
+  previewCommentAmong,
+  previewCommentOf,
+  REMOVED_PREVIEW_COMMENT,
+} from "../../src/policies/preview_comment.ts";
 
 test("the comment starts with the marker, then says where the preview is, or that it was removed", () => {
   assert.equal(
@@ -33,4 +40,11 @@ test("the comment names the commit the preview was built from, in a line of its 
   );
   assert.equal(builtFromOf(body), "0a1b2c");
   assert.equal(builtFromOf(REMOVED_PREVIEW_COMMENT), undefined);
+});
+
+// Rule 27: a pull request with nothing to preview has a comment that says why, naming its head.
+test("the comment of a pull request with nothing to preview says why, after the commit of its head", () => {
+  const body = emptyPreviewCommentOf(NO_CHANGED_FEATURE_FILE, "0a1b2c");
+  assert.equal(body, "<!-- gherkin-glass-action preview -->\n<!-- built from 0a1b2c -->\nThis pull request adds or changes no feature file, so it has no preview.");
+  assert.equal(builtFromOf(body), "0a1b2c");
 });

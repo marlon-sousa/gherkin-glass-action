@@ -23225,6 +23225,14 @@ ${commitLine}The preview of this pull request's feature files is at ${address}.`
 function builtFromOf(body) {
   return /^<!-- built from ([0-9a-f]+) -->$/m.exec(body)?.[1];
 }
+var NO_CHANGED_FEATURE_FILE = "This pull request adds or changes no feature file, so it has no preview.";
+var NO_FEATURE_FILE_LEFT = "This pull request leaves no feature file in the input folder, so it has no preview.";
+function emptyPreviewCommentOf(reason, builtFrom) {
+  const commitLine = builtFrom === void 0 ? "" : `<!-- built from ${builtFrom} -->
+`;
+  return `${PREVIEW_COMMENT_MARKER}
+${commitLine}${reason}`;
+}
 var REMOVED_PREVIEW_COMMENT = `${PREVIEW_COMMENT_MARKER}
 The preview of this pull request was removed when it closed.`;
 function previewCommentAmong(comments) {
@@ -23393,14 +23401,15 @@ async function publishPreview(ghg, request2, event, ports) {
   const paths = reportPathsOf({ ...request2.build, configText });
   const title = `--title=${previewTitleOf(request2.title, configText, event.pullRequest)}`;
   const only = request2.changedOnly ? await changedOnlyArguments(event.pullRequest, paths, ports) : [];
+  const served = await servedSiteOf(request2, ports);
+  const comment = await previewCommentOn(event.pullRequest, ports);
+  const nothingToPreview = { ghg, served, comment, reason: request2.changedOnly ? NO_CHANGED_FEATURE_FILE : NO_FEATURE_FILE_LEFT };
   if (only === void 0) {
-    ports.runner.log("This pull request changes no file of the input folder, so no preview is published.");
+    await removeEmptyPreview(event, request2, nothingToPreview, ports);
     return;
   }
-  const served = await servedSiteOf(request2, ports);
   const folder = previewFolderOf(request2.folder, event.pullRequest);
   const command = { name: "preview add", words: ["preview", "add", previewNameOf(event.pullRequest)] };
-  const comment = await previewCommentOn(event.pullRequest, ports);
   const builtFrom = comment === void 0 ? void 0 : builtFromOf(comment.body);
   const sourcesKept = await keepsSources(builtFrom, event.headCommit, paths, ports);
   let nothingToBuild = false;
@@ -23420,7 +23429,7 @@ async function publishPreview(ghg, request2, event, ports) {
     ports
   );
   if (nothingToBuild) {
-    ports.runner.log("ghg read no feature file, so no preview is published.");
+    await removeEmptyPreview(event, request2, nothingToPreview, ports);
     return;
   }
   const address = addressOf(served, folder);
@@ -23434,8 +23443,21 @@ async function publishPreview(ghg, request2, event, ports) {
 async function removePreview(ghg, pullRequest, request2, ports) {
   const served = await servedSiteOf(request2, ports);
   const comment = await previewCommentOn(pullRequest, ports);
+  const outcome = await removeFromSite(ghg, pullRequest, request2, served, ports);
+  if (outcome === "pushed") ports.runner.log(`The preview of pull request #${pullRequest} is removed from ${request2.branch}.`);
+  if (comment !== void 0) await writeComment(pullRequest, comment, REMOVED_PREVIEW_COMMENT, ports);
+}
+async function removeEmptyPreview(event, request2, nothing, ports) {
+  const outcome = await removeFromSite(nothing.ghg, event.pullRequest, request2, nothing.served, ports);
+  ports.runner.log(outcome === "pushed" ? `${nothing.reason} Its preview is removed from ${request2.branch}.` : nothing.reason);
+  ports.runner.setOutput("address", "");
+  if (nothing.comment !== void 0) {
+    await writeComment(event.pullRequest, nothing.comment, emptyPreviewCommentOf(nothing.reason, event.headCommit), ports);
+  }
+}
+async function removeFromSite(ghg, pullRequest, request2, served, ports) {
   const command = { name: "preview remove", words: ["preview", "remove", previewNameOf(pullRequest)] };
-  const outcome = await changeBranch(
+  return changeBranch(
     request2.branch,
     served,
     {
@@ -23447,8 +23469,6 @@ async function removePreview(ghg, pullRequest, request2, ports) {
     },
     ports
   );
-  if (outcome === "pushed") ports.runner.log(`The preview of pull request #${pullRequest} is removed from ${request2.branch}.`);
-  if (comment !== void 0) await writeComment(pullRequest, comment, REMOVED_PREVIEW_COMMENT, ports);
 }
 async function changedOnlyArguments(pullRequest, paths, ports) {
   const changed = await ports.repository.listChangedFiles(pullRequest);

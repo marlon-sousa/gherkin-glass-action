@@ -1,4 +1,4 @@
-// Tests rules 2 and 26 to 29: preview publishes a pull request's preview, and removes it once closed.
+// Tests rules 2 and 26 to 29: preview publishes a pull request's preview, removes it once closed or when nothing is left to preview.
 
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -129,7 +129,7 @@ test("a removal without a comment of the action's adds none", async () => {
   assert.deepEqual(used.repository.written, []);
 });
 
-test("changed-only gives ghg the changed files of the input folder, or publishes nothing without one", async () => {
+test("changed-only gives ghg the changed files of the input folder, or removes the preview without one", async () => {
   const repository = new FakeRepository();
   repository.changedFiles = [
     { path: "features/a.feature", removed: false },
@@ -144,10 +144,37 @@ test("changed-only gives ghg the changed files of the input folder, or publishes
   repository.changedFiles = [{ path: "features/a.feature", removed: true }];
   const none = previewing(OPENED, { repository, changedOnly: true });
   await none.run();
-  assert.deepEqual(none.used.runner.logged, ["This pull request changes no file of the input folder, so no preview is published."]);
-  assert.deepEqual(none.used.siteBranch.steps, []);
+  assert.deepEqual(none.used.runner.logged, ["This pull request adds or changes no feature file, so it has no preview. Its preview is removed from gh-pages."]);
+  assert.deepEqual(none.used.process.runs.map((run) => run.slice(1, 4)), [["preview", "remove", "pr-12"]]);
+  assert.deepEqual(none.used.siteBranch.steps, ["check out", "push Remove the preview of pull request #12"]);
+  assert.deepEqual(repository.written, [`add 12: ${PREVIEW_COMMENT}`]);
   repository.changedFiles = undefined;
   await stops(previewing(OPENED, { repository, changedOnly: true }).run, "The files the pull request changes cannot be listed.");
+});
+
+test("changed-only with no changed feature file edits an existing comment to say why", async () => {
+  const repository = builtFromAaa([]);
+  repository.changedFiles = [{ path: "src/main.rs", removed: false }];
+  const { used, run } = previewing(PUSHED, { repository, changedOnly: true, onBranch: [SHELL] });
+  await run();
+  assert.equal(used.runner.outputs.get("address"), "");
+  assert.deepEqual(repository.written, [
+    "edit 7: <!-- gherkin-glass-action preview -->\n<!-- built from bbb -->\nThis pull request adds or changes no feature file, so it has no preview.",
+  ]);
+});
+
+test("a later push that changes a feature file brings a removed preview back, and edits its comment to give the address", async () => {
+  const repository = new FakeRepository();
+  repository.comments = [
+    { id: 7, body: "<!-- gherkin-glass-action preview -->\n<!-- built from aaa -->\nThis pull request adds or changes no feature file, so it has no preview." },
+  ];
+  repository.comparedFiles = [];
+  repository.changedFiles = [{ path: "features/a.feature", removed: false }];
+  const { used, run } = previewing(PUSHED, { repository, changedOnly: true });
+  await run();
+  assert.deepEqual(used.process.runs.map((run) => run.slice(1, 4)), [["preview", "add", "pr-12"]]);
+  assert.equal(used.runner.outputs.get("address"), ADDRESS);
+  assert.deepEqual(repository.written, [`edit 7: ${BUILT_FROM_AAA.replace("aaa", "bbb")}`]);
 });
 
 test("changed-only changes nothing when a pull request closes", async () => {
@@ -187,15 +214,27 @@ test("the preview is built all the same when a source changed, it is missing, th
   }
 });
 
-test("nothing to build leaves an earlier preview and its comment as they are, and says so", async () => {
+test("nothing to build removes an earlier preview, and edits its comment to say why, naming the head", async () => {
   const repository = builtFromAaa([{ path: "features/notes.md", removed: false }]);
   const process = new FakeGhgProcess(ghgReport({ outcome: "nothing-to-build", output: null }));
   const { used, run } = previewing(PUSHED, { repository, onBranch: [SHELL], process });
   await run();
-  assert.deepEqual(used.siteBranch.steps, ["check out"]);
-  assert.deepEqual(used.runner.logged, ["ghg read no feature file, so no preview is published."]);
-  assert.equal(used.runner.outputs.get("address"), undefined);
-  assert.deepEqual(repository.written, []);
+  const reason = "This pull request leaves no feature file in the input folder, so it has no preview.";
+  assert.deepEqual(used.siteBranch.steps, ["check out", "check out", "push Remove the preview of pull request #12"]);
+  assert.deepEqual(used.runner.logged, [`${reason} Its preview is removed from gh-pages.`]);
+  assert.equal(used.runner.outputs.get("address"), "");
+  assert.deepEqual(repository.written, [`edit 7: <!-- gherkin-glass-action preview -->\n<!-- built from bbb -->\n${reason}`]);
+});
+
+test("nothing to preview without an earlier preview leaves the branch as it is, and writes no comment", async () => {
+  const process = new FakeGhgProcess(ghgReport({ outcome: "nothing-to-build", output: null }));
+  const { used, run } = previewing(OPENED, { outcomes: ["unchanged"], changedOnly: false, process });
+  await run();
+  assert.deepEqual(used.runner.logged, [
+    "The site on gh-pages is already up to date.",
+    "This pull request leaves no feature file in the input folder, so it has no preview.",
+  ]);
+  assert.deepEqual(used.repository.written, []);
 });
 
 test("a removal passes config and keep-in-output alone of the inputs, and a preview that was never added leaves the branch as it is", async () => {

@@ -1,7 +1,7 @@
 Feature: Previewing a pull request's feature files on GitHub Pages
   The preview action publishes a preview of each pull request beside the site's versions, gives
-  its address in one comment, and removes it when the pull request closes (docs/BEHAVIOUR.md,
-  "The preview action").
+  its address in one comment, and removes it when the pull request closes or leaves nothing to
+  preview (docs/BEHAVIOUR.md, "The preview action").
 
   Background:
     Given the repository holds the feature file "features/shop/basket.feature"
@@ -102,9 +102,10 @@ Feature: Previewing a pull request's feature files on GitHub Pages
     And the preview "pr-12" on the branch "gh-pages" does not show "shop/basket.feature"
 
   @rule-28
-  Scenario: changed-only with no file of the input folder changed publishes nothing
+  Scenario: changed-only with no file of the input folder changed and no earlier preview publishes nothing
     Given the branch "gh-pages" holds:
       | .nojekyll |
+    And pull request #12 has no comment
     And pull request #12 changes:
       | file      | status   |
       | README.md | modified |
@@ -112,12 +113,13 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | ghg-version  | 2.0.0 |
       | changed-only | true  |
     Then the action passes
-    And the log says "This pull request changes no file of the input folder, so no preview is published."
+    And the log says "This pull request adds or changes no feature file, so it has no preview."
+    And the output "address" is ""
     And the branch "gh-pages" has 1 commit
     And no comment is written
 
-  @rule-26 @rule-28
-  Scenario: changed-only with no feature file changed leaves the earlier preview as it is
+  @rule-26 @rule-27 @rule-28
+  Scenario: changed-only with no feature file changed removes the earlier preview, and its comment says why
     Given the repository holds the file "features/shop/notes.md" with "Not a feature file."
     And the branch "gh-pages" holds:
       | .nojekyll |
@@ -130,10 +132,49 @@ Feature: Previewing a pull request's feature files on GitHub Pages
       | ghg-version  | 2.0.0 |
       | changed-only | true  |
     Then the action passes
-    And the log says "ghg read no feature file, so no preview is published."
-    And the branch "gh-pages" has 2 commits
-    And the branch "gh-pages" holds "previews/pr-12/index.html"
-    And no comment is written
+    And the log says "This pull request adds or changes no feature file, so it has no preview. Its preview is removed from gh-pages."
+    And the branch "gh-pages" has 3 commits
+    And the branch "gh-pages" does not hold "previews/pr-12/index.html"
+    And the newest commit of "gh-pages" says "Remove the preview of pull request #12"
+    And the preview's comment is edited to say "This pull request adds or changes no feature file, so it has no preview."
+    And the preview's comment is edited to say "<!-- built from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->"
+
+  @rule-26 @rule-27
+  Scenario: A pull request that leaves no feature file in the input folder removes the earlier preview
+    Given the repository holds the file "docs/notes.md" with "Not a feature file."
+    And the branch "gh-pages" holds:
+      | .nojekyll |
+    And pull request #12 has its preview on the branch
+    And pull request #12 has the preview's comment, built from "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    When pull request #12 is synchronize, and runs the preview action with:
+      | ghg-version | 2.0.0 |
+      | input       | docs  |
+    Then the action passes
+    And the log says "This pull request leaves no feature file in the input folder, so it has no preview. Its preview is removed from gh-pages."
+    And the output "address" is ""
+    And the branch "gh-pages" does not hold "previews/pr-12/index.html"
+    And the newest commit of "gh-pages" says "Remove the preview of pull request #12"
+    And the preview's comment is edited to say "This pull request leaves no feature file in the input folder, so it has no preview."
+
+  @rule-26 @rule-27
+  Scenario: A later push that changes a feature file again brings the preview back
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And pull request #12 has the preview's comment saying "This pull request adds or changes no feature file, so it has no preview.", built from "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    And pull request #12 changes:
+      | file                         | status   |
+      | features/shop/basket.feature | modified |
+    And the commits since "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" change:
+      | file                         | status   |
+      | features/shop/basket.feature | modified |
+    When pull request #12 is synchronize, and runs the preview action with:
+      | ghg-version  | 2.0.0 |
+      | changed-only | true  |
+    Then the action passes
+    And the preview "pr-12" on the branch "gh-pages" shows "shop/basket.feature"
+    And the newest commit of "gh-pages" says "Publish the preview of pull request #12"
+    And the preview's comment is edited to say "The preview of this pull request's feature files is at"
+    And the preview's comment is edited to say "<!-- built from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->"
 
   @rule-29
   Scenario: A preview whose sources have not changed is not built again
