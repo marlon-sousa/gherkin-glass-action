@@ -101,7 +101,7 @@ Then(
   },
 );
 
-Then("the page {string} of the branch {string} says {string}", function (this: ScenarioWorld, file: string, branch: string, text: string) {
+Then("the file {string} of the branch {string} says {string}", function (this: ScenarioWorld, file: string, branch: string, text: string) {
   assert.ok(this.siteRepository.textOf(branch, file).includes(text), `${file} of ${branch} does not say ${text}.`);
 });
 

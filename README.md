@@ -89,7 +89,7 @@ Within that folder, `ghg` decides, as it does for any site with versions:
 
 - A folder that does not exist yet, or is empty, is made, and marked as `ghg`'s, with `ghg-site.json`.
 - A version is added beside the versions and previews already there, and the versions page lists every version.
-- A version of a name already there is replaced, so publishing the same version again brings it up to date, unless the configuration file's `replace_existing_version` is `false`.
+- A version of a name already there is replaced, so publishing the same version again brings it up to date, unless the input `replace-existing-version`, or, when it is empty, the configuration file's `replace_existing_version`, is `false`.
 - A folder that holds anything `ghg` did not write, such as a page of another site, is refused, and nothing is written or deleted.
 - A preview is added to the same folder, its pages at `previews/pr-<number>`.
 - When the input holds no feature file, nothing is published, and an earlier version or preview stays as it is.
@@ -179,17 +179,25 @@ Both actions take these inputs:
 | `folder` | the branch's root | The folder of `branch` the site goes into, such as `features`. |
 | `ghg-version` | the newest stable `ghg` of the action's major version | The release of `ghg` to install, 2.0.0 or newer. |
 | `token` | the workflow's own token | The token that reads Pages, pushes and comments on the workflow's own server, and lists the releases of `ghg` on github.com. |
-| `config`, `input`, `front-page` | empty | The options of `ghg version add` and `ghg preview add` of the same names, as for the root action. `config` is also given to `ghg version remove` and `ghg preview remove`, with `keep-in-output`. |
+| `config`, `input`, `front-page`, `source-link`, `allow-unnamed`, `collapse-rules`, `collapse-scenarios`, `show-tree`, `inline-backgrounds`, `accent-light`, `accent-dark`, `tag-link` | empty | The options of `ghg version add` and `ghg preview add` of the same names, given as for the root action, `tag-link` in three lines for each link. `config` is also given to `ghg version remove` and `ghg preview remove`, with `keep-in-output`. |
 | `title` | empty | The `--title` option of `ghg version add` and `ghg preview add`, the site's title. preview adds ", pull request #<number>" to it, or, when it is empty, to the configuration file's `title`, else to "Feature files". |
 | `keep-in-output` | empty | The patterns of what `ghg` leaves alone in the folder the site goes into, one on each line, after `/.nojekyll` and `/CNAME`, which are always kept. When it is empty, the configuration file's `keep_in_output` is used instead. |
 
-publish also takes `version-name`, the name of the version, by default the tag or branch that ran, or the one deleted. The other options of `ghg` are set in the configuration file. preview also takes `changed-only`, `false` by default.
+publish also takes `version-name`, the name of the version, by default the tag or branch that ran, or the one deleted, and `replace-existing-version`, the option of `ghg version add`, which `ghg preview add` does not take, since a preview is always replaced. preview also takes `changed-only`, `false` by default, and gives `--only` itself from it, so neither action has an `only` input.
+
+For example, each version can link every feature file to its source at the commit it was built from. `{path}` is the file's path below the input folder, so the input folder, `features` by default, goes before it:
+
+```yaml
+      - uses: marlon-sousa/gherkin-glass-action/publish@v2
+        with:
+          source-link: https://github.com/${{ github.repository }}/blob/${{ github.sha }}/features/{path}#L{line}
+```
 
 Each gives the output `address`, the address of the version or the preview it published, empty when it removed one or published nothing.
 
 ## Versions
 
-The three actions are released together, under one version, which shares its major version with `ghg`: v2 installs `ghg` 2.x, and never a 1.x or a 3.x. The minor and patch numbers are the actions' own. `@v2` always names the newest 2.x release, and a full version, such as `@v2.0.0`, never changes. Only v2 is released: there is no `@v1` any more, so a workflow that used it moves to `@v2`, as [Moving from v1](#moving-from-v1) describes. A new input, for an option a newer `ghg` adds, comes in a minor release of the action; a release of `ghg` that adds no option needs none. The actions work with any `ghg` of their major version that has the options they pass: `ghg-options.json` names the first release of `ghg` with each option, and when `ghg-version` names an older one, the action stops before downloading it, naming each input that needs a newer `ghg`, such as `source-link needs ghg 2.0.0 or newer, not 1.1.0.`
+The three actions are released together, under one version, which shares its major version with `ghg`: v2 installs `ghg` 2.x, and never a 1.x or a 3.x. The minor and patch numbers are the actions' own. `@v2` always names the newest 2.x release, and a full version, such as `@v2.0.0`, never changes. Only v2 is released: there is no `@v1` any more, so a workflow that used it moves to `@v2`, as [Moving from v1](#moving-from-v1) describes. A new input, for an option a newer `ghg` adds, comes in a minor release of the action, in each action whose command of `ghg` takes it; a release of `ghg` that adds no option needs none. The actions work with any `ghg` of their major version that has the options they pass: `ghg-options.json` names the first release of `ghg` with each option, and when `ghg-version` names an older one, the action stops before downloading it, naming each input that needs a newer `ghg`, such as `source-link needs ghg 2.0.0 or newer, not 1.1.0.`
 
 [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) says everything the actions promise, the messages they stop with among them.
 

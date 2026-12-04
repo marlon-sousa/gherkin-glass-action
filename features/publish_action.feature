@@ -23,6 +23,38 @@ Feature: Publishing a version of the site
     And the log says "The site is published on gh-pages, at https://owner.github.io/repo/features/main/."
     And the output "address" is "https://owner.github.io/repo/features/main/"
 
+  @rule-19
+  Scenario: Each option of ghg version add that sets how a version is built is an input
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    When a push runs the publish action with:
+      | ghg-version    | 2.0.0                                       |
+      | source-link    | https://example.com/blob/main/{path}#L{line} |
+      | collapse-rules | true                                        |
+      | tag-link       | @wip\nhttps://example.com/wip\nWork in progress |
+    Then the action passes
+    And the file "data/versions/main.json" of the branch "gh-pages" says "https://example.com/blob/main/"
+    And the file "data/versions/main.json" of the branch "gh-pages" says "https://example.com/wip"
+
+  @rule-19
+  Scenario: A link of tag-link that is not three lines stops the action before anything is downloaded
+    When a push runs the publish action with:
+      | ghg-version | 2.0.0                          |
+      | tag-link    | @wip\nhttps://example.com/wip |
+    Then the action fails with "tag-link must give each link as three lines, its pattern, its address and its text, but its link 1 has 2."
+    And the log does not say "ghg 2.0.0 is installed."
+
+  @rule-23
+  Scenario: replace-existing-version false keeps a version already published, and stops the action
+    Given the branch "gh-pages" holds:
+      | .nojekyll |
+    And a push has published the site
+    When a push runs the publish action with:
+      | ghg-version              | 2.0.0 |
+      | replace-existing-version | false |
+    Then the action fails with "ghg version add stopped with status 1."
+    And the branch "gh-pages" has 2 commits
+
   @rule-23
   Scenario: A folder that holds what ghg did not write is refused
     Given the branch "gh-pages" holds:

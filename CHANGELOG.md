@@ -2,6 +2,12 @@
 
 Every release of gherkin-glass-action, the GitHub Action that installs `ghg` and builds a site with it. Each section is written before its release, from the changelog entries its commits carry, as [CONTRIBUTING.md](CONTRIBUTING.md), "Releases", describes, and becomes the notes of its [GitHub release](https://github.com/marlon-sousa/gherkin-glass-action/releases). Versions follow [Semantic Versioning](https://semver.org/), and the major version is that of the `ghg` the action installs.
 
+## [2.1.0]
+
+### Added
+
+- `publish` and `preview` take every option of the command of ghg they run, as the root action takes those of `ghg build`: `source-link`, `allow-unnamed`, `collapse-rules`, `collapse-scenarios`, `show-tree`, `inline-backgrounds`, `accent-light`, `accent-dark` and `tag-link`, three lines for each link, and `publish` also `replace-existing-version`. So a version or a preview can link each feature file to its source at the commit it was built from, without writing `source_link` into the configuration file first.
+
 ## [2.0.0]
 
 ### Added
