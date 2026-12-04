@@ -1,1 +1,1 @@
-{"format":1,"development":["main"],"releases":["v2.0.0"],"pre_releases":[],"precedence":[["v2.0.0"]],"versions_page":{"ghg":"2.0.0","title":"gherkin-glass-action's behaviour","accent_light":"#0b4f9c","accent_dark":"#8cc4ff","front_page":null}}
+{"format":1,"development":["main"],"releases":["v2.1.0","v2.0.0"],"pre_releases":[],"precedence":[["v2.1.0"],["v2.0.0"]],"versions_page":{"ghg":"2.0.0","title":"gherkin-glass-action's behaviour","accent_light":"#0b4f9c","accent_dark":"#8cc4ff","front_page":null}}
