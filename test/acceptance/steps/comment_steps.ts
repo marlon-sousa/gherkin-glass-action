@@ -21,11 +21,22 @@ Given("pull request #{int} has no comment, and none may be written", async funct
 Given(
   "pull request #{int} has the preview's comment, built from {string}",
   async function (this: ScenarioWorld, number: number, commit: string) {
-    const body = `${MARKER}\n<!-- built from ${commit} -->\nThe preview of this pull request's feature files is at somewhere.`;
-    await this.wireMock.answer("GET", `/issues/${number}/comments`, 200, [{ id: COMMENT, body }]);
-    await this.wireMock.answer("PATCH", `/issues/comments/${COMMENT}`, 200, { id: COMMENT });
+    await answerComment(this, number, commit, "The preview of this pull request's feature files is at somewhere.");
   },
 );
+
+Given(
+  "pull request #{int} has the preview's comment saying {string}, built from {string}",
+  async function (this: ScenarioWorld, number: number, sentence: string, commit: string) {
+    await answerComment(this, number, commit, sentence);
+  },
+);
+
+async function answerComment(world: ScenarioWorld, number: number, commit: string, sentence: string): Promise<void> {
+  const body = `${MARKER}\n<!-- built from ${commit} -->\n${sentence}`;
+  await world.wireMock.answer("GET", `/issues/${number}/comments`, 200, [{ id: COMMENT, body }]);
+  await world.wireMock.answer("PATCH", `/issues/comments/${COMMENT}`, 200, { id: COMMENT });
+}
 
 Given("pull request #{int} changes:", async function (this: ScenarioWorld, number: number, files: DataTable) {
   const changed = files.hashes().map(({ file, status }) => ({ filename: file, status }));

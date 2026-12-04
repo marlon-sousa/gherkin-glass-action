@@ -2,6 +2,12 @@
 
 Every release of gherkin-glass-action, the GitHub Action that installs `ghg` and builds a site with it. Each section is written before its release, from the changelog entries its commits carry, as [CONTRIBUTING.md](CONTRIBUTING.md), "Releases", describes, and becomes the notes of its [GitHub release](https://github.com/marlon-sousa/gherkin-glass-action/releases). Versions follow [Semantic Versioning](https://semver.org/), and the major version is that of the `ghg` the action installs.
 
+## [2.2.0]
+
+### Changed
+
+- `preview` always shows the pull request as a whole, its head against its base. When a later push leaves it nothing to preview, because with `changed-only` it adds or changes no feature file, or because no feature file is left in the input folder, the earlier preview is removed and its comment says why, rather than the preview of an earlier push staying. A later push that gives it feature files again brings the preview back.
+
 ## [2.1.0]
 
 ### Added
